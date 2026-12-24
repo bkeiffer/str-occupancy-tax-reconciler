@@ -1,0 +1,215 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Airbnb &amp; Vrbo Occupancy Tax Reconciliation Guide for Hosts | Mapline Ops</title>
+  <meta name="description" content="How to reconcile short-term rental occupancy and lodging tax across Airbnb, Vrbo and direct bookings: gather exports, set the taxable gross, split tax by who remits it, and check for gaps before filing.">
+  <link rel="canonical" href="https://maplineops-str-tax.pages.dev/guides/airbnb-vrbo-occupancy-tax-reconciliation-guide/">
+  <meta property="og:title" content="Airbnb &amp; Vrbo Occupancy Tax Reconciliation Guide for Hosts | Mapline Ops">
+  <meta property="og:description" content="How to reconcile short-term rental occupancy and lodging tax across Airbnb, Vrbo and direct bookings: gather exports, set the taxable gross, split tax by who remits it, and check for gaps before filing.">
+  <meta property="og:type" content="article">
+  <meta property="og:url" content="https://maplineops-str-tax.pages.dev/guides/airbnb-vrbo-occupancy-tax-reconciliation-guide/">
+  <meta property="og:site_name" content="Mapline Ops">
+  <meta name="twitter:card" content="summary">
+  <link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24'%3E%3Crect width='24' height='24' rx='5' fill='%230F4C5C'/%3E%3Cpath d='M4 12l8-6 8 6v7H4z' fill='none' stroke='white' stroke-width='1.7' stroke-linejoin='round'/%3E%3Cpath d='M9 19v-4h6v4' stroke='%23F2B544' stroke-width='1.6' fill='none'/%3E%3C/svg%3E">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@400;500;600;700&family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="/guides/guides.css">
+  <script type="application/ld+json">{"@context":"https://schema.org","@type":"Article","headline":"Airbnb & Vrbo Occupancy Tax Reconciliation: A Step-by-Step Guide for Hosts","description":"How to reconcile short-term rental occupancy and lodging tax across Airbnb, Vrbo and direct bookings: gather exports, set the taxable gross, split tax by who remits it, and check for gaps before filing.","url":"https://maplineops-str-tax.pages.dev/guides/airbnb-vrbo-occupancy-tax-reconciliation-guide/","datePublished":"2026-12-24","dateModified":"2026-12-24","inLanguage":"en","author":{"@type":"Organization","name":"Mapline Ops"},"publisher":{"@type":"Organization","name":"Mapline Ops","url":"https://maplineops-str-tax.pages.dev/"},"mainEntityOfPage":{"@type":"WebPage","@id":"https://maplineops-str-tax.pages.dev/guides/airbnb-vrbo-occupancy-tax-reconciliation-guide/"}}</script>
+  <script type="application/ld+json">{"@context":"https://schema.org","@type":"FAQPage","mainEntity":[{"@type":"Question","name":"Do I still owe occupancy tax if Airbnb or Vrbo collected tax on my booking?","acceptedAnswer":{"@type":"Answer","text":"Possibly. A platform may collect and remit some tax tiers for a jurisdiction but not others, so you may still owe county, city or local tiers. Check the remittance rules for each tier and jurisdiction with the tax office."}},{"@type":"Question","name":"Is the cleaning fee part of the taxable amount?","acceptedAnswer":{"@type":"Answer","text":"In many jurisdictions mandatory cleaning fees are taxable, but the rules differ. Confirm how each jurisdiction defines the taxable amount before you reconcile."}},{"@type":"Question","name":"Should I group stays by check-in or check-out date?","acceptedAnswer":{"@type":"Answer","text":"Use the rule your jurisdiction or filing instructions specify, and apply the same rule to every channel for the period."}},{"@type":"Question","name":"How do refunds affect the reconciliation?","acceptedAnswer":{"@type":"Answer","text":"Refunds and negative payout adjustments can reduce the taxable gross. Review them one by one and keep a note of how each was treated."}}]}</script>
+  <script type="application/ld+json">{"@context":"https://schema.org","@type":"BreadcrumbList","itemListElement":[{"@type":"ListItem","position":1,"name":"STR Occupancy Tax Split Reconciler","item":"https://maplineops-str-tax.pages.dev/"},{"@type":"ListItem","position":2,"name":"Guides","item":"https://maplineops-str-tax.pages.dev/guides/"},{"@type":"ListItem","position":3,"name":"Reconciliation Guide","item":"https://maplineops-str-tax.pages.dev/guides/airbnb-vrbo-occupancy-tax-reconciliation-guide/"}]}</script>
+</head>
+<body>
+  <a href="#main-content" class="skip-link">Skip to main content</a>
+  <nav class="topbar" aria-label="Primary navigation">
+    <div class="topbar-inner">
+      <a class="brand-lockup" href="/">
+        <span class="brand-mark" aria-hidden="true"><svg width="32" height="32" viewBox="0 0 24 24" aria-hidden="true"><rect width="24" height="24" rx="6" fill="#0F4C5C"/><path d="M4 12l8-6 8 6v7H4z" fill="none" stroke="#fff" stroke-width="1.7" stroke-linejoin="round"/><path d="M9 19v-4h6v4" stroke="#F2B544" stroke-width="1.6" fill="none"/></svg></span>
+        <span class="brand-name">Mapline Ops</span>
+        <span class="brand-divider" aria-hidden="true">/</span>
+        <span class="brand-product">STR Occupancy Tax Reconciler</span>
+      </a>
+      <div class="topbar-right">
+        <div class="nav-links">
+          <a class="nav-link" href="/">STR Tax Reconciler</a>
+          <a class="nav-link is-active" href="/guides/" aria-current="true">Guides</a>
+        </div>
+        <div class="privacy-pill">
+          <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="11" width="18" height="11" rx="2"></rect><path d="M7 11V7a5 5 0 0 1 10 0v4"></path></svg>
+          <span>Booking data stays in your browser</span>
+        </div>
+      </div>
+    </div>
+  </nav>
+
+  <main id="main-content" class="guide-shell">
+    <nav class="breadcrumb" aria-label="Breadcrumb">
+      <a href="/">STR Occupancy Tax Split Reconciler</a>
+      <span class="sep" aria-hidden="true">/</span>
+      <a href="/guides/">Guides</a>
+      <span class="sep" aria-hidden="true">/</span>
+      <span aria-current="page">Reconciliation Guide</span>
+    </nav>
+
+    <div class="article-layout">
+      <article class="article-card">
+        <header class="article-header">
+          <div class="eyebrow">Multi-channel reconciliation</div>
+          <h1>Airbnb &amp; Vrbo Occupancy Tax Reconciliation: A Step-by-Step Guide for Hosts</h1>
+          <p class="article-lead">When guests book through Airbnb, Vrbo and your own direct site, each channel reports stays and taxes a little differently, and some of the lodging tax may already have been paid by the platform. This guide walks through a repeatable monthly or quarterly reconciliation so you can see the taxable gross, the tax each platform remitted, and the tax you still owe, property by property.</p>
+          <div class="article-meta">
+            <span>Updated Dec 24, 2026</span>
+            <span>9 min read</span>
+            <span>Airbnb, Vrbo &amp; direct</span>
+          </div>
+        </header>
+
+        <div class="article-body">
+          <h2 id="why">Why Multi-Channel Reconciliation Is Tricky</h2>
+          <p>A host who lists on one site can often read a single tax line and move on. Once you add a second or third channel, three things start to differ between exports:</p>
+          <ul>
+            <li><strong>Column names and layout.</strong> Each platform names its earnings, fees, payout and tax columns differently, and some exports mix reservation rows with payout rows.</li>
+            <li><strong>What is included in the rent.</strong> One export may show the cleaning fee separately, while another folds it into the nightly total or a combined guest fee.</li>
+            <li><strong>Who collected the tax.</strong> A booking site may collect and remit some tax tiers for a jurisdiction but not others, and a direct booking usually leaves every tier with you.</li>
+          </ul>
+          <p>Reconciliation puts all of that on one page so the numbers you prepare for each return come from the same rules, no matter which channel the guest used.</p>
+
+          <h2 id="gather">Step 1: Gather Every Channel Export</h2>
+          <p>Download the transaction or earnings report for the period from each channel you use. Typical sources are an Airbnb earnings or transaction history export, a Vrbo payout or reservation report, and a direct-booking or property-management export (for example from Stripe, Lodgify or Hospitable). Save spreadsheet files as CSV first.</p>
+          <ul class="checklist">
+            <li>Use the same date range for every channel, and decide whether stays belong to a period by check-out or check-in date.</li>
+            <li>Keep payout rows separate from reservation rows so revenue is not counted twice.</li>
+            <li>Note cancellations, refunds and negative payout adjustments; they change the taxable amount.</li>
+            <li>Keep the original files unchanged so you can trace any number back to its source.</li>
+          </ul>
+
+          <h2 id="base">Step 2: Define the Taxable Gross</h2>
+          <p>Lodging taxes are usually charged on a taxable amount, not just the nightly rent. Many jurisdictions include mandatory cleaning fees, and some include other guest fees such as pet or extra-guest fees. Before you calculate anything, write down how each jurisdiction defines the taxable amount and apply that rule to every booking.</p>
+          <div class="formula-card" tabindex="0" role="region" aria-label="Taxable gross formula">Taxable gross = nightly rent + taxable cleaning fee + taxable other guest fees
+Tax for a tier = taxable gross &times; tier rate</div>
+          <p>Long stays can be exempt. Some jurisdictions exempt stays longer than a set number of nights, commonly more than 30, and some use a longer threshold. If an exemption applies, leave those stays out of the taxable gross and keep a note of why.</p>
+
+          <h2 id="assign">Step 3: Assign Properties to Jurisdictions</h2>
+          <p>Each property sits in one jurisdiction, and a jurisdiction can stack several tax tiers: a state tax, a county tax and a city or local tax. Group your properties by jurisdiction so the totals for each return are easy to read. If you manage properties in more than one city or county, keep a small rate log with each tier's rate, effective date and filing frequency.</p>
+
+          <h2 id="split">Step 4: Split Tax by Who Remits It</h2>
+          <p>For every channel and jurisdiction, record which tiers the platform collects and remits and which tiers you collect and remit yourself. Then split each booking's tax:</p>
+          <div class="table-scroll" tabindex="0" role="region" aria-label="Example split of one booking by tier and remitter">
+            <table class="spec-table">
+              <caption class="sr-only" style="position:absolute;left:-9999px">Illustrative split of one booking's lodging tax by tier</caption>
+              <thead><tr><th scope="col">Tier</th><th scope="col">Illustrative rate</th><th scope="col">Tax on $720.00</th><th scope="col">Who remits</th></tr></thead>
+              <tbody>
+                <tr><th scope="row">State</th><td>6%</td><td class="mono">$43.20</td><td><span class="group-label g-gap">Platform remits</span></td></tr>
+                <tr><th scope="row">County</th><td>2%</td><td class="mono">$14.40</td><td><span class="group-label g-dated">Host remits</span></td></tr>
+                <tr><th scope="row">City / local</th><td>7%</td><td class="mono">$50.40</td><td><span class="group-label g-dated">Host remits</span></td></tr>
+                <tr><th scope="row">Host owes</th><td>&mdash;</td><td class="mono">$64.80</td><td>County + city tiers</td></tr>
+              </tbody>
+            </table>
+          </div>
+          <p>The rates above are illustrative only. Enter the rates and remittance rules your tax offices confirm for each property and channel. The companion guide, <a href="/guides/platform-remitted-vs-host-remitted-lodging-tax/">Platform-Remitted vs. Host-Remitted Lodging Tax</a>, explains how to find out who remits each tier.</p>
+
+          <h2 id="check">Step 5: Check for Gaps and Adjustments</h2>
+          <ul class="checklist">
+            <li>A platform was expected to collect tax, but the export shows none.</li>
+            <li>The tax shown in the export does not match the platform share you calculated.</li>
+            <li>Refunds or negative payout adjustments that should reduce the taxable gross.</li>
+            <li>Bookings with a missing property name, dates or nights, which can land in the wrong jurisdiction or period.</li>
+            <li>Long stays that should be exempt but were taxed, or short stays marked exempt.</li>
+          </ul>
+
+          <h2 id="workpaper">Step 6: Build the Filing-Prep Workpaper</h2>
+          <p>For each jurisdiction and tier you remit, prepare the figures the return asks for: taxable gross, tax due, and any exempt stays. Keep the platform-remitted amounts beside them so you can show what was already paid. Export the reconciliation as CSV or JSON and keep it with the original channel files for the period.</p>
+          <p>The free <a href="/">STR Occupancy Tax Split Reconciler</a> does these steps in your browser: it merges channel CSVs, applies your taxable-gross and exemption settings, splits each tier by platform or host, flags gaps, and builds a copyable filing-prep summary.</p>
+
+          <h2 id="example">Worked Example</h2>
+          <p>Suppose a 3-night Airbnb stay has $600.00 of nightly rent and a $120.00 cleaning fee, and the jurisdiction treats the cleaning fee as taxable. The taxable gross is $720.00. With the illustrative rates above, the state tier is $43.20 and is remitted by the platform, while the county tier of $14.40 and the city tier of $50.40 are remitted by you. Your filing-prep figure for this stay is $64.80, and the $43.20 is recorded as platform-remitted.</p>
+
+          <h2 id="faq">Frequently Asked Questions</h2>
+          <div class="faq-list">
+            <details class="faq-item">
+              <summary>Do I still owe occupancy tax if Airbnb or Vrbo collected tax on my booking?</summary>
+              <div class="faq-answer"><p>Possibly. A platform may collect and remit some tax tiers for a jurisdiction but not others, so you may still owe county, city or local tiers. Check the remittance rules for each tier and jurisdiction with the tax office.</p></div>
+            </details>
+            <details class="faq-item">
+              <summary>Is the cleaning fee part of the taxable amount?</summary>
+              <div class="faq-answer"><p>In many jurisdictions mandatory cleaning fees are taxable, but the rules differ. Confirm how each jurisdiction defines the taxable amount before you reconcile.</p></div>
+            </details>
+            <details class="faq-item">
+              <summary>Should I group stays by check-in or check-out date?</summary>
+              <div class="faq-answer"><p>Use the rule your jurisdiction or filing instructions specify, and apply the same rule to every channel for the period.</p></div>
+            </details>
+            <details class="faq-item">
+              <summary>How do refunds affect the reconciliation?</summary>
+              <div class="faq-answer"><p>Refunds and negative payout adjustments can reduce the taxable gross. Review them one by one and keep a note of how each was treated.</p></div>
+            </details>
+          </div>
+        </div>
+      </article>
+
+      <aside class="toc-sidebar" aria-label="On this page">
+        <div class="toc-box">
+          <div class="toc-title">On this page</div>
+          <ul class="toc-list">
+            <li><a href="#why">Why multi-channel reconciliation is tricky</a></li>
+            <li><a href="#gather">Step 1: Gather every channel export</a></li>
+            <li><a href="#base">Step 2: Define the taxable gross</a></li>
+            <li><a href="#assign">Step 3: Assign properties to jurisdictions</a></li>
+            <li><a href="#split">Step 4: Split tax by who remits it</a></li>
+            <li><a href="#check">Step 5: Check for gaps and adjustments</a></li>
+            <li><a href="#workpaper">Step 6: Build the filing-prep workpaper</a></li>
+            <li><a href="#example">Worked example</a></li>
+            <li><a href="#faq">FAQ</a></li>
+          </ul>
+        </div>
+        <div class="sidebar-cta">
+          <h3>Reconcile every channel in one place</h3>
+          <p>Merge Airbnb, Vrbo and direct CSVs and see platform-remitted vs. host-owed tax by property and jurisdiction.</p>
+          <a class="btn btn-primary" href="/">Open the free tool &rarr;</a>
+          <a class="btn btn-pro" href="https://whop.com/checkout/ch_oM0krZORea4zYeB/" target="_blank" rel="noopener">Get the Pro Pack ($29)</a>
+        </div>
+      </aside>
+    </div>
+
+    <section class="cta-banner" aria-label="Open the STR Occupancy Tax Split Reconciler">
+      <div>
+        <h2>Run your multi-channel occupancy tax reconciliation</h2>
+        <p>Drop in your channel exports, set your rates and who remits each tier, and export a filing-prep workpaper. Everything runs in your browser.</p>
+      </div>
+      <div class="cta-actions">
+        <a class="btn btn-primary" href="/">Open the free STR Tax Reconciler &rarr;</a>
+        <a class="btn btn-pro" href="https://whop.com/checkout/ch_oM0krZORea4zYeB/" target="_blank" rel="noopener">Get the Pro Pack ($29)</a>
+      </div>
+    </section>
+
+    <section class="related-section" aria-label="Related guides">
+      <h2>Keep reading</h2>
+      <div class="related-grid">
+        <a class="related-card" href="/guides/platform-remitted-vs-host-remitted-lodging-tax/">
+          <strong>Platform-Remitted vs. Host-Remitted Lodging Tax: Who Pays Which Tier?</strong>
+          <span>How to tell which lodging tax tiers a booking platform remits and which tiers you remit yourself, and how to record it.</span>
+        </a>
+        <a class="related-card" href="/">
+          <strong>Open the free STR Occupancy Tax Split Reconciler</strong>
+          <span>Merge Airbnb, Vrbo and direct CSVs, split tax by who remits it, and flag missing tax and payout adjustments.</span>
+        </a>
+      </div>
+    </section>
+
+    <footer class="site-footer">
+      <div class="footer-links">
+        <a href="/">STR Occupancy Tax Split Reconciler</a>
+        <a href="/guides/">All Guides</a>
+        <a href="/guides/airbnb-vrbo-occupancy-tax-reconciliation-guide/">Reconciliation Guide</a>
+        <a href="/guides/platform-remitted-vs-host-remitted-lodging-tax/">Platform vs. Host Remitted</a>
+        <a href="https://whop.com/checkout/ch_oM0krZORea4zYeB/" target="_blank" rel="noopener">Pro Pack ($29) on Whop</a>
+      </div>
+      <p><strong>Privacy:</strong> Your booking CSVs and reconciliation results stay 100% in your browser and are never uploaded; page views use cookieless Cloudflare Web Analytics and Google Fonts.</p>
+      <p><strong>Not affiliated:</strong> Mapline Ops is an independent tool and is not affiliated with, endorsed by, or sponsored by Airbnb, Inc., Vrbo or Expedia Group, Booking.com, Stripe, Lodgify, Hospitable, or Avalara. All trademarks belong to their owners.</p>
+      <p><strong>Not tax or legal advice:</strong> For internal bookkeeping and reconciliation preparation only. Not tax or legal advice. Short-term rental hosts remain solely responsible for verifying applicable state, county, and municipal lodging/occupancy tax rates, exemptions, platform collection agreements, and official tax filings. This guide does not file or pay any return.</p>
+      <p>&copy; 2026 Mapline Ops</p>
+    </footer>
+  </main>
+</body>
+</html>

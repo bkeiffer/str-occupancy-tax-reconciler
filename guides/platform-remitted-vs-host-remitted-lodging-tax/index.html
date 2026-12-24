@@ -1,0 +1,204 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Platform-Remitted vs. Host-Remitted Lodging Tax for STR Hosts | Mapline Ops</title>
+  <meta name="description" content="What is the difference between platform-remitted and host-remitted lodging tax? How short-term rental hosts can tell which occupancy tax tiers Airbnb, Vrbo or another platform pays and which tiers they remit themselves.">
+  <link rel="canonical" href="https://maplineops-str-tax.pages.dev/guides/platform-remitted-vs-host-remitted-lodging-tax/">
+  <meta property="og:title" content="Platform-Remitted vs. Host-Remitted Lodging Tax for STR Hosts | Mapline Ops">
+  <meta property="og:description" content="What is the difference between platform-remitted and host-remitted lodging tax? How short-term rental hosts can tell which occupancy tax tiers Airbnb, Vrbo or another platform pays and which tiers they remit themselves.">
+  <meta property="og:type" content="article">
+  <meta property="og:url" content="https://maplineops-str-tax.pages.dev/guides/platform-remitted-vs-host-remitted-lodging-tax/">
+  <meta property="og:site_name" content="Mapline Ops">
+  <meta name="twitter:card" content="summary">
+  <link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24'%3E%3Crect width='24' height='24' rx='5' fill='%230F4C5C'/%3E%3Cpath d='M4 12l8-6 8 6v7H4z' fill='none' stroke='white' stroke-width='1.7' stroke-linejoin='round'/%3E%3Cpath d='M9 19v-4h6v4' stroke='%23F2B544' stroke-width='1.6' fill='none'/%3E%3C/svg%3E">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@400;500;600;700&family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="/guides/guides.css">
+  <script type="application/ld+json">{"@context":"https://schema.org","@type":"Article","headline":"Platform-Remitted vs. Host-Remitted Lodging Tax: Who Pays Which Tier?","description":"What is the difference between platform-remitted and host-remitted lodging tax? How short-term rental hosts can tell which occupancy tax tiers Airbnb, Vrbo or another platform pays and which tiers they remit themselves.","url":"https://maplineops-str-tax.pages.dev/guides/platform-remitted-vs-host-remitted-lodging-tax/","datePublished":"2026-12-24","dateModified":"2026-12-24","inLanguage":"en","author":{"@type":"Organization","name":"Mapline Ops"},"publisher":{"@type":"Organization","name":"Mapline Ops","url":"https://maplineops-str-tax.pages.dev/"},"mainEntityOfPage":{"@type":"WebPage","@id":"https://maplineops-str-tax.pages.dev/guides/platform-remitted-vs-host-remitted-lodging-tax/"}}</script>
+  <script type="application/ld+json">{"@context":"https://schema.org","@type":"FAQPage","mainEntity":[{"@type":"Question","name":"Does Airbnb collect all occupancy taxes?","acceptedAnswer":{"@type":"Answer","text":"Not always. Collection depends on the jurisdiction and the tax tier. A platform may remit some tiers and leave others to the host, so confirm each tier with the tax office."}},{"@type":"Question","name":"Can Vrbo and Airbnb remit different tiers for the same property?","acceptedAnswer":{"@type":"Answer","text":"Yes, it is possible for platforms to differ. Record the remittance rule for each channel separately."}},{"@type":"Question","name":"What happens if I pay tax the platform already remitted?","acceptedAnswer":{"@type":"Answer","text":"You may overpay. Keep platform-remitted amounts separate from host-owed amounts, and ask the tax office or your tax professional how to handle an overpayment."}},{"@type":"Question","name":"Are direct bookings always host-remitted?","acceptedAnswer":{"@type":"Answer","text":"Usually there is no platform collecting tax on direct bookings, but confirm with your jurisdictions and record direct bookings as a separate channel."}}]}</script>
+  <script type="application/ld+json">{"@context":"https://schema.org","@type":"BreadcrumbList","itemListElement":[{"@type":"ListItem","position":1,"name":"STR Occupancy Tax Split Reconciler","item":"https://maplineops-str-tax.pages.dev/"},{"@type":"ListItem","position":2,"name":"Guides","item":"https://maplineops-str-tax.pages.dev/guides/"},{"@type":"ListItem","position":3,"name":"Platform vs. Host Remitted","item":"https://maplineops-str-tax.pages.dev/guides/platform-remitted-vs-host-remitted-lodging-tax/"}]}</script>
+</head>
+<body>
+  <a href="#main-content" class="skip-link">Skip to main content</a>
+  <nav class="topbar" aria-label="Primary navigation">
+    <div class="topbar-inner">
+      <a class="brand-lockup" href="/">
+        <span class="brand-mark" aria-hidden="true"><svg width="32" height="32" viewBox="0 0 24 24" aria-hidden="true"><rect width="24" height="24" rx="6" fill="#0F4C5C"/><path d="M4 12l8-6 8 6v7H4z" fill="none" stroke="#fff" stroke-width="1.7" stroke-linejoin="round"/><path d="M9 19v-4h6v4" stroke="#F2B544" stroke-width="1.6" fill="none"/></svg></span>
+        <span class="brand-name">Mapline Ops</span>
+        <span class="brand-divider" aria-hidden="true">/</span>
+        <span class="brand-product">STR Occupancy Tax Reconciler</span>
+      </a>
+      <div class="topbar-right">
+        <div class="nav-links">
+          <a class="nav-link" href="/">STR Tax Reconciler</a>
+          <a class="nav-link is-active" href="/guides/" aria-current="true">Guides</a>
+        </div>
+        <div class="privacy-pill">
+          <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="11" width="18" height="11" rx="2"></rect><path d="M7 11V7a5 5 0 0 1 10 0v4"></path></svg>
+          <span>Booking data stays in your browser</span>
+        </div>
+      </div>
+    </div>
+  </nav>
+
+  <main id="main-content" class="guide-shell">
+    <nav class="breadcrumb" aria-label="Breadcrumb">
+      <a href="/">STR Occupancy Tax Split Reconciler</a>
+      <span class="sep" aria-hidden="true">/</span>
+      <a href="/guides/">Guides</a>
+      <span class="sep" aria-hidden="true">/</span>
+      <span aria-current="page">Platform vs. Host Remitted</span>
+    </nav>
+
+    <div class="article-layout">
+      <article class="article-card">
+        <header class="article-header">
+          <div class="eyebrow">Remittance rules explained</div>
+          <h1>Platform-Remitted vs. Host-Remitted Lodging Tax: Who Pays Which Tier?</h1>
+          <p class="article-lead">&ldquo;The platform collects the taxes&rdquo; is often only partly true. In many places a booking platform collects and remits some lodging tax tiers, while the host remains responsible for others. This guide explains the difference, how to find out who remits each tier for your properties, and how to record it so your reconciliation does not double-count or miss tax.</p>
+          <div class="article-meta">
+            <span>Updated Dec 24, 2026</span>
+            <span>7 min read</span>
+            <span>Per channel &amp; jurisdiction</span>
+          </div>
+        </header>
+
+        <div class="article-body">
+          <h2 id="terms">Two Kinds of Remittance</h2>
+          <ul>
+            <li><strong>Platform-remitted tax</strong> is lodging or occupancy tax that the booking platform collects from the guest and pays to the tax authority. It usually appears as a tax line in the platform's export or payout details.</li>
+            <li><strong>Host-remitted tax</strong> is tax that you, the host, are responsible for collecting and paying to the tax authority, either because no platform collected it or because the platform does not collect that tier in your jurisdiction.</li>
+          </ul>
+          <p>The same booking can have both. For example, a platform might remit the state tier while the host remits a county or city tier. Which tiers fall on which side depends on the jurisdiction and on any collection agreements between the platform and the tax authority.</p>
+
+          <h2 id="why">Why the Split Matters</h2>
+          <div class="callout callout-amber">
+            <div class="callout-title">Two costly assumptions</div>
+            <p>Assuming the platform paid everything can leave host-owed tiers unpaid. Assuming the platform paid nothing can lead you to pay tax a second time. Splitting by tier avoids both.</p>
+          </div>
+          <p>Returns often ask for taxable receipts and the tax due from you. If platform-remitted amounts are mixed into your host-owed totals, the figures are hard to support. Keeping the two apart gives you a clean host-owed number and a record of what was already paid.</p>
+
+          <h2 id="find">How to Find Out Who Remits Each Tier</h2>
+          <ol class="step-list">
+            <li><span class="step-title">Check your registration.</span> Look at the lodging or occupancy tax accounts you hold with the state, county and city, and which returns you file.</li>
+            <li><span class="step-title">Ask the tax office.</span> Ask each tax office whether booking platforms collect and remit that tier for short-term rentals in your area, and from which date.</li>
+            <li><span class="step-title">Read the platform's tax details.</span> Check the tax lines on your platform exports and the platform's help pages about occupancy taxes for your location.</li>
+            <li><span class="step-title">Compare one booking.</span> Take a single booking and compare the tax collected with the tax you would expect for each tier at your confirmed rates.</li>
+            <li><span class="step-title">Record the source.</span> Note where each answer came from and the date, so you can recheck when rules change.</li>
+          </ol>
+
+          <h2 id="matrix">Record It in a Remittance Matrix</h2>
+          <p>A small matrix with one row per jurisdiction and tier, and one column per channel, makes the rules easy to apply to every booking. The example below is illustrative only.</p>
+          <div class="table-scroll" tabindex="0" role="region" aria-label="Illustrative remittance matrix by tier and channel">
+            <table class="spec-table">
+              <caption class="sr-only" style="position:absolute;left:-9999px">Illustrative remittance matrix by jurisdiction tier and booking channel</caption>
+              <thead><tr><th scope="col">Jurisdiction &amp; tier</th><th scope="col">Airbnb</th><th scope="col">Vrbo</th><th scope="col">Direct</th></tr></thead>
+              <tbody>
+                <tr><th scope="row">State tier</th><td><span class="group-label g-gap">Platform</span></td><td><span class="group-label g-gap">Platform</span></td><td><span class="group-label g-dated">Host</span></td></tr>
+                <tr><th scope="row">County tier</th><td><span class="group-label g-dated">Host</span></td><td><span class="group-label g-dated">Host</span></td><td><span class="group-label g-dated">Host</span></td></tr>
+                <tr><th scope="row">City / local tier</th><td><span class="group-label g-dated">Host</span></td><td><span class="group-label g-gap">Platform</span></td><td><span class="group-label g-dated">Host</span></td></tr>
+              </tbody>
+            </table>
+          </div>
+          <p>Platforms can differ from each other in the same jurisdiction, so fill in each channel separately rather than copying one column across.</p>
+
+          <h2 id="mistakes">Common Mistakes</h2>
+          <ul class="checklist">
+            <li>Treating a platform's total tax line as covering every tier without checking which tiers it includes.</li>
+            <li>Applying one channel's remittance rules to another channel.</li>
+            <li>Missing a change in collection agreements partway through a year.</li>
+            <li>Forgetting that refunds can reverse platform-collected tax as well as host-collected tax.</li>
+          </ul>
+
+          <h2 id="direct">Direct Bookings</h2>
+          <p>For direct bookings there is usually no platform in the middle, so every tier is commonly host-remitted, including any taxes you add to the guest's invoice through your payment processor. Confirm this for your jurisdictions and record direct bookings as their own channel in the matrix.</p>
+          <p>In the free <a href="/">STR Occupancy Tax Split Reconciler</a>, you mark each tier as Platform or Host for each channel and jurisdiction, and every booking is split accordingly.</p>
+
+          <h2 id="faq">Frequently Asked Questions</h2>
+          <div class="faq-list">
+            <details class="faq-item">
+              <summary>Does Airbnb collect all occupancy taxes?</summary>
+              <div class="faq-answer"><p>Not always. Collection depends on the jurisdiction and the tax tier. A platform may remit some tiers and leave others to the host, so confirm each tier with the tax office.</p></div>
+            </details>
+            <details class="faq-item">
+              <summary>Can Vrbo and Airbnb remit different tiers for the same property?</summary>
+              <div class="faq-answer"><p>Yes, it is possible for platforms to differ. Record the remittance rule for each channel separately.</p></div>
+            </details>
+            <details class="faq-item">
+              <summary>What happens if I pay tax the platform already remitted?</summary>
+              <div class="faq-answer"><p>You may overpay. Keep platform-remitted amounts separate from host-owed amounts, and ask the tax office or your tax professional how to handle an overpayment.</p></div>
+            </details>
+            <details class="faq-item">
+              <summary>Are direct bookings always host-remitted?</summary>
+              <div class="faq-answer"><p>Usually there is no platform collecting tax on direct bookings, but confirm with your jurisdictions and record direct bookings as a separate channel.</p></div>
+            </details>
+          </div>
+        </div>
+      </article>
+
+      <aside class="toc-sidebar" aria-label="On this page">
+        <div class="toc-box">
+          <div class="toc-title">On this page</div>
+          <ul class="toc-list">
+            <li><a href="#terms">Two kinds of remittance</a></li>
+            <li><a href="#why">Why the split matters</a></li>
+            <li><a href="#find">How to find out who remits each tier</a></li>
+            <li><a href="#matrix">Record it in a remittance matrix</a></li>
+            <li><a href="#mistakes">Common mistakes</a></li>
+            <li><a href="#direct">Direct bookings</a></li>
+            <li><a href="#faq">FAQ</a></li>
+          </ul>
+        </div>
+        <div class="sidebar-cta">
+          <h3>Split every tier by who remits it</h3>
+          <p>Mark each tier as Platform or Host per channel and see host-owed tax by jurisdiction.</p>
+          <a class="btn btn-primary" href="/">Open the free tool &rarr;</a>
+          <a class="btn btn-pro" href="https://whop.com/checkout/ch_oM0krZORea4zYeB/" target="_blank" rel="noopener">Get the Pro Pack ($29)</a>
+        </div>
+      </aside>
+    </div>
+
+    <section class="cta-banner" aria-label="Open the STR Occupancy Tax Split Reconciler">
+      <div>
+        <h2>See platform-remitted vs. host-owed tax for every booking</h2>
+        <p>Set your remittance rules once per channel and jurisdiction, then let the reconciler split every stay. Everything runs in your browser.</p>
+      </div>
+      <div class="cta-actions">
+        <a class="btn btn-primary" href="/">Open the free STR Tax Reconciler &rarr;</a>
+        <a class="btn btn-pro" href="https://whop.com/checkout/ch_oM0krZORea4zYeB/" target="_blank" rel="noopener">Get the Pro Pack ($29)</a>
+      </div>
+    </section>
+
+    <section class="related-section" aria-label="Related guides">
+      <h2>Keep reading</h2>
+      <div class="related-grid">
+        <a class="related-card" href="/guides/airbnb-vrbo-occupancy-tax-reconciliation-guide/">
+          <strong>Airbnb &amp; Vrbo Occupancy Tax Reconciliation: A Step-by-Step Guide for Hosts</strong>
+          <span>A repeatable workflow for merging channel exports, setting the taxable gross, and splitting tax by property, channel and jurisdiction.</span>
+        </a>
+        <a class="related-card" href="/">
+          <strong>Open the free STR Occupancy Tax Split Reconciler</strong>
+          <span>Set platform or host remittance for each tier and channel, then see the split for every booking.</span>
+        </a>
+      </div>
+    </section>
+
+    <footer class="site-footer">
+      <div class="footer-links">
+        <a href="/">STR Occupancy Tax Split Reconciler</a>
+        <a href="/guides/">All Guides</a>
+        <a href="/guides/airbnb-vrbo-occupancy-tax-reconciliation-guide/">Reconciliation Guide</a>
+        <a href="/guides/platform-remitted-vs-host-remitted-lodging-tax/">Platform vs. Host Remitted</a>
+        <a href="https://whop.com/checkout/ch_oM0krZORea4zYeB/" target="_blank" rel="noopener">Pro Pack ($29) on Whop</a>
+      </div>
+      <p><strong>Privacy:</strong> Your booking CSVs and reconciliation results stay 100% in your browser and are never uploaded; page views use cookieless Cloudflare Web Analytics and Google Fonts.</p>
+      <p><strong>Not affiliated:</strong> Mapline Ops is an independent tool and is not affiliated with, endorsed by, or sponsored by Airbnb, Inc., Vrbo or Expedia Group, Booking.com, Stripe, Lodgify, Hospitable, or Avalara. All trademarks belong to their owners.</p>
+      <p><strong>Not tax or legal advice:</strong> For internal bookkeeping and reconciliation preparation only. Not tax or legal advice. Short-term rental hosts remain solely responsible for verifying applicable state, county, and municipal lodging/occupancy tax rates, exemptions, platform collection agreements, and official tax filings. This guide does not file or pay any return.</p>
+      <p>&copy; 2026 Mapline Ops</p>
+    </footer>
+  </main>
+</body>
+</html>
