@@ -1,0 +1,4 @@
+User-agent: *
+Allow: /
+
+Sitemap: https://maplineops-str-tax.pages.dev/sitemap.xml

@@ -1,0 +1,1525 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>STR Occupancy Tax Split Reconciler for Airbnb, Vrbo &amp; Direct Bookings | Mapline Ops</title>
+  <meta name="description" content="Free, private, browser-only reconciler for short-term rental occupancy and lodging tax. Merge Airbnb, Vrbo, and direct booking CSVs across properties, split state, county, and city tax into platform-remitted vs. host-owed, flag missing tax and adjustments, and export a filing-prep workpaper.">
+  <meta property="og:title" content="STR Occupancy Tax Split Reconciler — Mapline Ops">
+  <meta property="og:description" content="Drop in your Airbnb, Vrbo, and direct booking CSVs and see which lodging tax each platform already remitted and what you still owe each state, county, and city. Your booking data never leaves your browser.">
+  <meta property="og:type" content="website">
+  <meta property="og:url" content="https://maplineops-str-tax.pages.dev/">
+  <link rel="canonical" href="https://maplineops-str-tax.pages.dev/">
+  <link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24'%3E%3Crect width='24' height='24' rx='5' fill='%230F4C5C'/%3E%3Cpath d='M4 12l8-6 8 6v7H4z' fill='none' stroke='white' stroke-width='1.7' stroke-linejoin='round'/%3E%3Cpath d='M9 19v-4h6v4' stroke='%23F2B544' stroke-width='1.6' fill='none'/%3E%3C/svg%3E">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@400;500;600;700&amp;family=Plus+Jakarta+Sans:wght@400;500;600;700;800&amp;display=swap" rel="stylesheet">
+  <style>
+    :root {
+      --bg-canvas: #F4F3EE;
+      --bg-surface: #FFFFFF;
+      --bg-subtle: #EEEDE6;
+      --paper: #FFFDF7;
+      --ink-primary: #0F172A;
+      --ink-secondary: #475569;
+      --ink-muted: #526071;
+      --border: #E1DFD6;
+      --border-strong: #C6C3B6;
+      --teal: #0F4C5C;
+      --teal-hover: #0B3945;
+      --teal-tint: #E8F2F4;
+      --teal-border: #B7D6DC;
+      --emerald: #047857;
+      --emerald-hover: #065F46;
+      --emerald-tint: #ECFDF5;
+      --emerald-border: #A7F3D0;
+      --mustard: #B7791F;
+      --mustard-ink: #7A4E0B;
+      --mustard-tint: #FDF6E3;
+      --mustard-border: #EBD49A;
+      --amber-ink: #92400E;
+      --amber-tint: #FFFBEB;
+      --amber-border: #FDE68A;
+      --crimson-ink: #B91C1C;
+      --crimson-tint: #FEF2F2;
+      --crimson-border: #FECACA;
+      --blue-ink: #1E40AF;
+      --blue-tint: #EFF6FF;
+      --blue-border: #BFDBFE;
+      --shadow-card: 0 1px 2px rgba(15, 23, 42, 0.04), 0 6px 16px rgba(15, 23, 42, 0.04);
+      --radius-sm: 8px;
+      --radius-md: 12px;
+      --radius-lg: 16px;
+      --font-sans: "Plus Jakarta Sans", -apple-system, BlinkMacSystemFont, "Segoe UI", system-ui, sans-serif;
+      --font-mono: "JetBrains Mono", ui-monospace, "SFMono-Regular", Menlo, Consolas, monospace;
+    }
+    *, *::before, *::after { box-sizing: border-box; }
+    html { -webkit-text-size-adjust: 100%; }
+    body {
+      margin: 0;
+      background-color: var(--bg-canvas);
+      background-image:
+        linear-gradient(rgba(15, 76, 92, 0.045) 1px, transparent 1px),
+        linear-gradient(90deg, rgba(15, 76, 92, 0.045) 1px, transparent 1px);
+      background-size: 28px 28px;
+      color: var(--ink-primary);
+      font-family: var(--font-sans);
+      line-height: 1.55;
+      -webkit-font-smoothing: antialiased;
+    }
+    code, .mono { font-family: var(--font-mono); }
+    [hidden] { display: none !important; }
+    .sr-only { position: absolute; width: 1px; height: 1px; padding: 0; margin: -1px; overflow: hidden; clip: rect(0, 0, 0, 0); white-space: nowrap; border: 0; }
+    .skip-link { position: absolute; left: -9999px; top: 0; background: var(--teal); color: #fff; padding: 12px 16px; min-height: 44px; display: inline-flex; align-items: center; border-radius: var(--radius-sm); z-index: 1000; text-decoration: none; font-weight: 600; }
+    .skip-link:focus { left: 16px; top: 16px; outline: 2px solid var(--ink-primary); outline-offset: 2px; }
+    :focus-visible { outline: 3px solid #0B6E4F; outline-offset: 2px; border-radius: 4px; }
+    label[for="file-input"]:has(+ #file-input:focus-visible), #file-input:focus-visible + label { outline: 3px solid #0B6E4F; outline-offset: 3px; }
+
+    .topbar { background: rgba(255,255,255,0.9); backdrop-filter: blur(12px); -webkit-backdrop-filter: blur(12px); border-bottom: 1px solid var(--border); position: sticky; top: 0; z-index: 100; }
+    .topbar-inner { max-width: 1240px; margin: 0 auto; padding: 10px 24px; display: flex; align-items: center; justify-content: space-between; gap: 12px; flex-wrap: wrap; }
+    .brand-lockup { display: flex; align-items: center; gap: 10px; min-width: 0; font-weight: 700; }
+    .brand-mark { width: 32px; height: 32px; flex: none; }
+    .brand-divider { color: var(--border-strong); }
+    .brand-product { color: var(--ink-secondary); font-weight: 600; }
+    .privacy-pill { display: inline-flex; align-items: center; gap: 6px; font-size: 0.8rem; font-weight: 600; color: var(--emerald-hover); background: var(--emerald-tint); border: 1px solid var(--emerald-border); padding: 6px 10px; border-radius: 999px; }
+
+    .page-shell { max-width: 1240px; margin: 0 auto; padding: 28px 24px 56px; }
+
+    /* Hero: a guest registration card beside a torn folio receipt */
+    .hero { display: grid; grid-template-columns: minmax(0, 1.4fr) minmax(0, 1fr); gap: 24px; align-items: stretch; margin-bottom: 22px; }
+    .reg-card { position: relative; background: var(--bg-surface); border: 1px solid var(--border); border-radius: var(--radius-lg); padding: 30px 32px 28px; box-shadow: var(--shadow-card); overflow: hidden; }
+    .reg-card::before { content: ""; position: absolute; inset: 0 auto 0 0; width: 8px; background: repeating-linear-gradient(180deg, var(--teal) 0 14px, #F2B544 14px 20px); }
+    .eyebrow { margin: 0 0 10px; font-family: var(--font-mono); font-size: 0.76rem; letter-spacing: 0.12em; text-transform: uppercase; color: var(--teal); font-weight: 600; }
+    h1 { margin: 0 0 12px; font-size: clamp(1.7rem, 3.2vw, 2.45rem); line-height: 1.12; letter-spacing: -0.02em; font-weight: 800; }
+    .reg-card > p { margin: 0 0 16px; color: var(--ink-secondary); font-size: 1.02rem; max-width: 62ch; }
+    .hero-points { list-style: none; padding: 0; margin: 0; display: flex; flex-wrap: wrap; gap: 8px; }
+    .hero-points li { font-size: 0.8rem; font-weight: 600; color: var(--teal); background: var(--teal-tint); border: 1px solid var(--teal-border); padding: 5px 10px; border-radius: 999px; }
+
+    .folio { position: relative; background: var(--paper); border: 1px solid var(--border-strong); border-radius: 4px; padding: 20px 22px 26px; box-shadow: 0 10px 24px rgba(15, 23, 42, 0.08); font-family: var(--font-mono); color: #1F2937; transform: rotate(0.6deg); }
+    .folio::after { content: ""; position: absolute; left: 0; right: 0; bottom: -8px; height: 10px; background: linear-gradient(135deg, var(--paper) 50%, transparent 50%) 0 0 / 14px 10px repeat-x, linear-gradient(225deg, var(--paper) 50%, transparent 50%) 0 0 / 14px 10px repeat-x; }
+    .folio h2 { margin: 0; font-family: var(--font-mono); font-size: 0.78rem; letter-spacing: 0.16em; text-transform: uppercase; color: var(--ink-muted); }
+    .folio-head { display: flex; justify-content: space-between; align-items: baseline; border-bottom: 1px dashed var(--border-strong); padding-bottom: 8px; margin-bottom: 10px; gap: 8px; }
+    .folio-stay { font-size: 0.76rem; color: var(--ink-muted); }
+    .folio-row { display: flex; justify-content: space-between; gap: 12px; font-size: 0.82rem; padding: 3px 0; }
+    .folio-row span:last-child { font-variant-numeric: tabular-nums; white-space: nowrap; }
+    .folio-row.sub { border-top: 1px dashed var(--border-strong); margin-top: 4px; padding-top: 6px; font-weight: 600; }
+    .folio-row.plat { color: var(--blue-ink); }
+    .folio-row.host { color: var(--mustard-ink); font-weight: 700; }
+    .folio-stamp { display: inline-block; margin-top: 10px; border: 2px solid var(--mustard); color: var(--mustard-ink); padding: 3px 8px; font-size: 0.7rem; letter-spacing: 0.1em; text-transform: uppercase; transform: rotate(-3deg); border-radius: 3px; font-weight: 700; }
+    .folio-note { margin: 10px 0 0; font-family: var(--font-sans); font-size: 0.76rem; color: var(--ink-muted); }
+
+    .notice { display: flex; gap: 12px; align-items: flex-start; background: var(--mustard-tint); border: 1px solid var(--mustard-border); border-left: 5px solid var(--mustard); border-radius: var(--radius-md); padding: 12px 16px; margin-bottom: 22px; font-size: 0.9rem; color: #3F2D08; }
+    .notice svg { flex: none; margin-top: 3px; }
+
+    .card { background: var(--bg-surface); border: 1px solid var(--border); border-radius: var(--radius-lg); padding: 22px 24px; box-shadow: var(--shadow-card); min-width: 0; }
+    .card h2 { margin: 0 0 6px; font-size: 1.15rem; font-weight: 800; letter-spacing: -0.01em; display: flex; align-items: center; gap: 10px; flex-wrap: wrap; }
+    .card h3 { margin: 18px 0 8px; font-size: 0.98rem; font-weight: 700; }
+    .step-no { display: inline-flex; align-items: center; justify-content: center; width: 28px; height: 28px; border-radius: 50%; background: var(--teal); color: #fff; font-family: var(--font-mono); font-size: 0.85rem; flex: none; }
+    .sub { margin: 0 0 14px; color: var(--ink-secondary); font-size: 0.92rem; }
+    .hint { font-size: 0.78rem; color: var(--ink-secondary); margin: 4px 0 0; }
+
+    .intake { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: 20px; margin-bottom: 20px; }
+    .intake .card.full { grid-column: 1 / -1; }
+
+    .dropzone { border: 2px dashed var(--border-strong); border-radius: var(--radius-md); padding: 22px 18px; text-align: center; background: var(--bg-subtle); transition: border-color .15s, background .15s; }
+    .dropzone.drag { border-color: var(--teal); background: var(--teal-tint); }
+    .dropzone p { margin: 8px 0 14px; color: var(--ink-secondary); font-size: 0.92rem; }
+    .btn-row { display: flex; gap: 10px; justify-content: center; flex-wrap: wrap; }
+    .toast { transition: none; }
+    .btn { display: inline-flex; align-items: center; justify-content: center; gap: 8px; min-height: 44px; padding: 10px 16px; border-radius: var(--radius-sm); font: inherit; font-weight: 700; font-size: 0.92rem; cursor: pointer; border: 1px solid transparent; text-decoration: none; line-height: 1.2; }
+    .btn-primary { background: var(--teal); color: #fff; }
+    .btn-primary:hover { background: var(--teal-hover); }
+    .btn-secondary { background: #fff; color: var(--teal); border-color: var(--teal-border); }
+    .btn-secondary:hover { background: var(--teal-tint); }
+    .btn-ghost { background: transparent; color: var(--ink-secondary); border-color: var(--border-strong); }
+    .btn-ghost:hover { background: var(--bg-subtle); }
+    .btn[disabled], .btn[aria-disabled="true"] { opacity: 0.5; cursor: not-allowed; }
+    .btn-sm { min-height: 36px; padding: 6px 10px; font-size: 0.82rem; }
+    .file-meta { margin-top: 12px; font-size: 0.84rem; color: var(--ink-secondary); }
+
+    .file-list { list-style: none; padding: 0; margin: 14px 0 0; display: grid; gap: 8px; }
+    .file-item { display: grid; grid-template-columns: minmax(0, 1fr) auto auto; gap: 10px; align-items: center; border: 1px solid var(--border); border-radius: var(--radius-sm); padding: 8px 10px; background: #fff; }
+    .file-name { font-weight: 600; font-size: 0.88rem; overflow-wrap: anywhere; }
+    .file-sub { font-size: 0.76rem; color: var(--ink-secondary); }
+    .file-item select { min-height: 38px; }
+
+    select, input[type="text"], input[type="number"], input[type="date"], input[type="search"], textarea { font: inherit; font-size: 0.9rem; color: var(--ink-primary); background: #fff; border: 1px solid var(--border-strong); border-radius: var(--radius-sm); padding: 8px 10px; min-height: 42px; max-width: 100%; }
+    input[type="number"] { font-family: var(--font-mono); }
+    .field { display: flex; flex-direction: column; gap: 4px; min-width: 0; }
+    .field label, .field .lbl { font-size: 0.82rem; font-weight: 700; color: var(--ink-primary); }
+    .settings { display: grid; grid-template-columns: repeat(auto-fit, minmax(190px, 1fr)); gap: 14px; }
+    .check { display: flex; gap: 10px; align-items: flex-start; font-size: 0.9rem; cursor: pointer; }
+    .check input { width: 20px; height: 20px; margin: 2px 0 0; flex: none; accent-color: var(--teal); }
+
+.scroll-hint { display: none; margin: 0 0 6px; font-size: 0.76rem; font-weight: 600; color: var(--ink-secondary); }
+    .scroll-hint.show { display: block; }
+    .table-wrap { overflow-x: auto; max-width: 100%; position: relative; border: 1px solid var(--border); border-radius: var(--radius-md); background: #fff; }
+    table { border-collapse: collapse; width: 100%; font-size: 0.86rem; }
+    caption { text-align: left; }
+    th, td { padding: 8px 10px; border-bottom: 1px solid var(--border); text-align: left; vertical-align: top; }
+    thead th { background: var(--bg-subtle); font-size: 0.74rem; text-transform: uppercase; letter-spacing: 0.06em; color: var(--ink-secondary); white-space: nowrap; position: sticky; top: 0; }
+    tbody tr:last-child td, tbody tr:last-child th { border-bottom: 0; }
+    td.num, th.num { text-align: right; font-family: var(--font-mono); font-variant-numeric: tabular-nums; white-space: nowrap; }
+    tfoot td, tfoot th { font-weight: 800; background: var(--teal-tint); border-top: 2px solid var(--teal-border); }
+    tr.row-group th { background: #F8F7F2; font-weight: 700; }
+    .tbl-input { width: 100%; min-width: 120px; }
+    .tbl-num { width: 84px; min-width: 72px; text-align: right; }
+    .tbl-select { min-width: 150px; }
+    .neg { color: var(--crimson-ink); }
+
+    .mapper { display: grid; grid-template-columns: repeat(auto-fill, minmax(220px, 1fr)); gap: 12px; }
+    .mapper .field { background: #FAFAF7; border: 1px solid var(--border); border-radius: var(--radius-sm); padding: 10px; }
+    .mapper .sample { font-family: var(--font-mono); font-size: 0.74rem; color: var(--ink-muted); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+    .req { color: var(--crimson-ink); }
+    details.advanced { margin-top: 14px; border-top: 1px solid var(--border); padding-top: 10px; }
+    details.advanced summary { cursor: pointer; overflow-wrap: anywhere; font-weight: 700; color: var(--teal); min-height: 36px; display: flex; align-items: center; }
+
+    .results { display: grid; grid-template-columns: minmax(0, 1fr); gap: 20px; }
+    .results > * { min-width: 0; }
+    .kpis { display: grid; grid-template-columns: repeat(auto-fit, minmax(170px, 1fr)); gap: 12px; }
+    .kpi { background: var(--bg-surface); border: 1px solid var(--border); border-radius: var(--radius-md); padding: 14px 16px; box-shadow: var(--shadow-card); border-top: 4px solid var(--border-strong); }
+    .kpi .k { font-size: 0.76rem; font-weight: 700; text-transform: uppercase; letter-spacing: 0.06em; color: var(--ink-secondary); }
+    .kpi .v { font-family: var(--font-mono); font-size: 1.5rem; font-weight: 700; margin-top: 4px; font-variant-numeric: tabular-nums; }
+    .kpi .d { font-size: 0.76rem; color: var(--ink-muted); }
+    .kpi.host { border-top-color: var(--mustard); } .kpi.host .v { color: var(--mustard-ink); }
+    .kpi.plat { border-top-color: #3B82F6; } .kpi.plat .v { color: var(--blue-ink); }
+    .kpi.flag { border-top-color: var(--crimson-ink); } .kpi.flag .v { color: var(--crimson-ink); }
+    .kpi.gross { border-top-color: var(--teal); }
+
+    .splitbar-wrap { margin-top: 14px; }
+    .splitbar { display: flex; height: 18px; border-radius: 999px; overflow: hidden; background: var(--bg-subtle); border: 1px solid var(--border); }
+    .splitbar .p { background: #3B82F6; } .splitbar .h { background: var(--mustard); }
+    .legend { display: flex; gap: 16px; flex-wrap: wrap; font-size: 0.8rem; color: var(--ink-secondary); margin-top: 6px; }
+    .legend i { display: inline-block; width: 10px; height: 10px; border-radius: 2px; margin-right: 6px; vertical-align: -1px; }
+
+    .tag { display: inline-block; font-size: 0.7rem; font-weight: 700; padding: 2px 7px; border-radius: 999px; border: 1px solid; white-space: nowrap; margin: 1px 2px 1px 0; }
+    .tag-high { color: var(--crimson-ink); background: var(--crimson-tint); border-color: var(--crimson-border); }
+    .tag-med { color: var(--amber-ink); background: var(--amber-tint); border-color: var(--amber-border); }
+    .tag-info { color: var(--blue-ink); background: var(--blue-tint); border-color: var(--blue-border); }
+    .tag-ok { color: var(--emerald-hover); background: var(--emerald-tint); border-color: var(--emerald-border); }
+    .ch { display: inline-block; font-family: var(--font-mono); font-size: 0.74rem; font-weight: 600; padding: 1px 6px; border-radius: 4px; background: var(--bg-subtle); border: 1px solid var(--border); }
+
+    .filters { display: flex; gap: 8px; flex-wrap: wrap; align-items: center; margin-bottom: 12px; }
+    .chip { font: inherit; font-size: 0.82rem; font-weight: 600; min-height: 38px; padding: 6px 12px; border-radius: 999px; border: 1px solid var(--border-strong); background: #fff; color: var(--ink-secondary); cursor: pointer; }
+    .chip[aria-pressed="true"] { background: var(--teal); border-color: var(--teal); color: #fff; }
+    .search { flex: 1 1 200px; min-width: 160px; }
+    .status { font-size: 0.86rem; color: var(--ink-secondary); }
+    .empty-state { text-align: center; padding: 30px 18px; border: 1px dashed var(--border-strong); border-radius: var(--radius-md); color: var(--ink-secondary); background: #fff; }
+
+    .export-grid { display: grid; grid-template-columns: minmax(0, 1.1fr) minmax(0, 1fr); gap: 20px; }
+    .ack { background: var(--mustard-tint); border: 1px solid var(--mustard-border); border-radius: var(--radius-md); padding: 12px 14px; margin-bottom: 14px; }
+    .notes { margin: 12px 0 0; padding-left: 18px; font-size: 0.8rem; color: var(--ink-secondary); }
+    .notes li { margin-bottom: 4px; }
+    textarea { width: 100%; min-height: 220px; font-family: var(--font-mono); font-size: 0.78rem; resize: vertical; }
+
+    #split-table th, #split-table td, #jur-sum-table th, #jur-sum-table td { padding: 8px 7px; }
+    #split-table thead th, #jur-sum-table thead th { white-space: normal; }
+    .how { display: grid; grid-template-columns: repeat(auto-fit, minmax(230px, 1fr)); gap: 16px; margin-top: 28px; }
+    .how .card { padding: 18px 20px; }
+    .how h3 { margin: 0 0 6px; font-size: 0.98rem; }
+    .how p { margin: 0; font-size: 0.86rem; color: var(--ink-secondary); }
+    .how .num-badge { font-family: var(--font-mono); color: var(--mustard-ink); font-size: 0.78rem; font-weight: 700; }
+
+    .pro-section { margin-top: 28px; display: grid; grid-template-columns: minmax(0, 1.6fr) minmax(0, 1fr); gap: 24px; background: linear-gradient(135deg, #0F4C5C 0%, #13323B 100%); color: #F8FAFC; border-radius: var(--radius-lg); padding: 30px 32px; position: relative; overflow: hidden; }
+    .pro-section::after { content: ""; position: absolute; right: -60px; top: -60px; width: 220px; height: 220px; border-radius: 50%; border: 26px solid rgba(242, 181, 68, 0.14); }
+    .pro-kicker { font-family: var(--font-mono); font-size: 0.76rem; letter-spacing: 0.1em; text-transform: uppercase; color: #F2B544; font-weight: 600; margin-bottom: 8px; }
+    .pro-section h2 { margin: 0 0 10px; font-size: 1.45rem; line-height: 1.2; letter-spacing: -0.01em; }
+    .pro-section p { margin: 0 0 14px; color: #D6E4E7; font-size: 0.94rem; }
+    .pro-list { list-style: none; padding: 0; margin: 0; display: grid; gap: 10px; }
+    .pro-list li { display: flex; gap: 10px; align-items: flex-start; font-size: 0.9rem; color: #EEF4F5; }
+    .pro-list svg { flex: none; margin-top: 4px; color: #F2B544; }
+    .pro-cta-panel { position: relative; z-index: 1; background: rgba(255,255,255,0.07); border: 1px solid rgba(255,255,255,0.16); border-radius: var(--radius-md); padding: 20px; align-self: center; text-align: center; }
+    .pro-price { font-family: var(--font-mono); font-size: 2.2rem; font-weight: 700; color: #fff; }
+    .pro-price span { display: block; font-family: var(--font-sans); font-size: 0.8rem; font-weight: 600; color: #D6E4E7; margin-top: 2px; }
+    .pro-cta-panel .btn { width: 100%; margin-top: 14px; background: #F2B544; color: #1F2937; }
+    .pro-cta-panel .btn:hover { background: #E0A22E; }
+    .pro-email-fallback { margin-top: 12px; font-size: 0.8rem; color: #D6E4E7; display: flex; gap: 8px; justify-content: center; align-items: center; flex-wrap: wrap; }
+    .icon-btn { font: inherit; font-size: 0.76rem; font-weight: 700; color: #fff; background: transparent; border: 1px solid rgba(255,255,255,0.4); border-radius: 6px; padding: 4px 8px; min-height: 32px; cursor: pointer; }
+    .pro-section :focus-visible { outline-color: #F2B544; }
+
+    .site-footer { margin-top: 32px; padding-top: 18px; border-top: 1px solid var(--border); font-size: 0.8rem; color: var(--ink-secondary); }
+    .site-footer p { margin: 0 0 8px; }
+
+    .toast { position: fixed; left: 50%; top: 0; transform: translate(-50%, 0); margin-top: 0; background: #0F172A; color: #fff; padding: 10px 16px; border-radius: 999px; font-size: 0.86rem; font-weight: 600; opacity: 0; pointer-events: none; transition: opacity .2s, transform .2s; z-index: 200; max-width: calc(100vw - 32px); }
+    .toast.show { opacity: 1; }
+    @media (prefers-reduced-motion: reduce) { * { transition: none !important; } }
+
+    @media (max-width: 980px) {
+      .hero, .intake, .export-grid, .pro-section { grid-template-columns: minmax(0, 1fr); }
+      .folio { transform: none; }
+    }
+    @media (max-width: 640px) {
+      .page-shell { padding: 18px 14px 44px; }
+      .topbar-inner { padding: 10px 14px; }
+      .reg-card, .card, .pro-section { padding: 18px 16px; }
+      .file-item { grid-template-columns: minmax(0, 1fr); }
+      .brand-product, .brand-divider { display: none; }
+    }
+    .toast { position: fixed; top: auto; bottom: 18px; left: auto; right: 18px; transform: none; width: max-content; margin: 0; }
+    @media (max-width: 640px) { .toast { top: 116px; bottom: auto; right: 12px; } }
+    
+    @media print { .scroll-hint { display: none !important; }
+      .topbar, .intake, .filters, .pro-section, .btn-row, .skip-link, .toast { display: none !important; }
+      body { background: #fff; }
+      .card { box-shadow: none; break-inside: avoid; }
+      .table-wrap { overflow: visible; }
+    }
+  </style>
+</head>
+<body>
+  <a href="#main" class="skip-link">Skip to the reconciler</a>
+  <nav class="topbar" aria-label="Site">
+    <div class="topbar-inner">
+      <div class="brand-lockup">
+        <svg class="brand-mark" viewBox="0 0 24 24" aria-hidden="true"><rect width="24" height="24" rx="6" fill="#0F4C5C"/><path d="M4 12l8-6 8 6v7H4z" fill="none" stroke="#fff" stroke-width="1.7" stroke-linejoin="round"/><path d="M9 19v-4h6v4" stroke="#F2B544" stroke-width="1.6" fill="none"/></svg>
+        <span class="brand-name">Mapline Ops</span>
+        <span class="brand-divider" aria-hidden="true">/</span>
+        <span class="brand-product">STR Occupancy Tax Reconciler</span>
+      </div>
+      <div class="privacy-pill">
+        <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="11" width="18" height="11" rx="2"></rect><path d="M7 11V7a5 5 0 0 1 10 0v4"></path></svg>
+        <span>Booking data stays in your browser &middot; No upload &middot; No login</span>
+      </div>
+    </div>
+  </nav>
+
+  <main id="main" class="page-shell">
+    <header class="hero">
+      <div class="reg-card">
+        <p class="eyebrow">Guest folio &middot; Lodging tax split</p>
+        <h1>See which lodging tax the platforms already paid, and what you still owe.</h1>
+        <p>Drop in Airbnb, Vrbo, and direct booking CSVs for one or more properties. Set your state, county, and city rates and who remits each tier. The reconciler merges every channel, splits the tax due by property, channel, and jurisdiction, flags missing tax and payout adjustments, and builds a filing-prep workpaper.</p>
+        <ul class="hero-points" aria-label="Highlights">
+          <li>Multi-file, multi-property</li>
+          <li>Flexible column mapper</li>
+          <li>Platform vs. host remittance</li>
+          <li>Long-stay exemptions</li>
+          <li>CSV + JSON export</li>
+        </ul>
+      </div>
+      <aside class="folio" aria-labelledby="folio-h">
+        <div class="folio-head">
+          <h2 id="folio-h">Folio &middot; example stay</h2>
+          <span class="folio-stay">3 nights &middot; Airbnb</span>
+        </div>
+        <div class="folio-row"><span>Nightly rent</span><span>600.00</span></div>
+        <div class="folio-row"><span>Cleaning fee</span><span>120.00</span></div>
+        <div class="folio-row sub"><span>Taxable gross</span><span>720.00</span></div>
+        <div class="folio-row plat"><span>State 6% &middot; platform remits</span><span>43.20</span></div>
+        <div class="folio-row host"><span>County 2% &middot; you remit</span><span>14.40</span></div>
+        <div class="folio-row host"><span>City 7% &middot; you remit</span><span>50.40</span></div>
+        <div class="folio-row sub host"><span>Host owes</span><span>64.80</span></div>
+        <span class="folio-stamp">Split, not guessed</span>
+        <p class="folio-note">Illustrative rates only. Enter the rates and remittance rules your tax offices confirm.</p>
+      </aside>
+    </header>
+
+    <div class="notice" role="note">
+      <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="#7A4E0B" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M10.3 3.9 1.8 18a2 2 0 0 0 1.7 3h17a2 2 0 0 0 1.7-3L13.7 3.9a2 2 0 0 0-3.4 0z"></path><line x1="12" y1="9" x2="12" y2="13"></line><line x1="12" y1="17" x2="12.01" y2="17"></line></svg>
+      <div><strong>For internal bookkeeping and reconciliation preparation only. Not tax or legal advice.</strong> Short-term rental hosts remain solely responsible for verifying applicable state, county, and municipal lodging/occupancy tax rates, exemptions, platform collection agreements, and official tax filings.</div>
+    </div>
+
+    <section class="intake" aria-label="Load bookings and set tax rules">
+      <div class="card">
+        <h2><span class="step-no" aria-hidden="true">1</span>Load booking &amp; payout CSVs</h2>
+        <p class="sub">Add one or more exports from Airbnb (earnings or transaction history), Vrbo, Booking.com, or a direct-booking / PMS export (Stripe, Lodgify, Hospitable). Excel files: use <em>Save As CSV</em> first.</p>
+        <div class="dropzone" id="dropzone">
+          <svg width="34" height="34" viewBox="0 0 24 24" fill="none" stroke="#0F4C5C" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M14 3H6a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V9z"></path><polyline points="14 3 14 9 20 9"></polyline><line x1="12" y1="18" x2="12" y2="12"></line><polyline points="9 15 12 12 15 15"></polyline></svg>
+          <p>Drag CSV files here, or choose files. Nothing is uploaded anywhere.</p>
+          <div class="btn-row">
+            <label class="btn btn-primary" for="file-input">Choose CSV files</label>
+            <input class="sr-only" type="file" id="file-input" multiple accept=".csv,.tsv,.txt,text/csv,text/tab-separated-values">
+            <button type="button" class="btn btn-secondary" id="btn-sample">Try the sample portfolio</button>
+            <button type="button" class="btn btn-ghost" id="btn-download-sample">Download sample CSVs</button>
+          </div>
+          <div class="file-meta" id="file-meta" aria-live="polite">No files loaded yet.</div>
+        </div>
+        <ul class="file-list" id="file-list" aria-label="Loaded files"></ul>
+        <div class="btn-row" style="justify-content:flex-start; margin-top:10px" id="clear-row" hidden>
+          <button type="button" class="btn btn-ghost btn-sm" id="btn-clear">Remove all files</button>
+        </div>
+      </div>
+
+      <div class="card">
+        <h2><span class="step-no" aria-hidden="true">2</span>Tax base &amp; period rules</h2>
+        <p class="sub">These settings apply to every booking. Change them to match how your jurisdictions define the taxable amount.</p>
+        <div class="settings">
+          <div class="field">
+            <label for="rent-basis">Rent column contains</label>
+            <select id="rent-basis">
+              <option value="auto" selected>Auto: add cleaning fee if listed separately</option>
+              <option value="base">Base rent only (always add cleaning fee)</option>
+              <option value="incl">Rent already includes cleaning fee</option>
+            </select>
+          </div>
+          <div class="field">
+            <label for="period-mode">Group stays by</label>
+            <select id="period-mode">
+              <option value="checkout" selected>Check-out date</option>
+              <option value="checkin">Check-in date</option>
+            </select>
+          </div>
+          <div class="field">
+            <label for="period-start">Period start (optional)</label>
+            <input type="date" id="period-start">
+          </div>
+          <div class="field">
+            <label for="period-end">Period end (optional)</label>
+            <input type="date" id="period-end">
+            <p class="hint" id="period-note" role="status"></p>
+          </div>
+        </div>
+        <div style="margin-top:14px; display:grid; gap:10px">
+          <label class="check"><input type="checkbox" id="cleaning-taxable" checked><span>Cleaning fees are taxable (most lodging taxes include mandatory cleaning fees)</span></label>
+          <label class="check"><input type="checkbox" id="fees-taxable" checked><span>Other guest fees (pet, resort, extra guest) are taxable</span></label>
+        </div>
+      </div>
+
+      <div class="card full">
+        <h2><span class="step-no" aria-hidden="true">3</span>Properties, jurisdictions &amp; who remits</h2>
+        <p class="sub">Each property belongs to one jurisdiction. Rates are percentages. For each channel, mark every tier as <strong>Platform</strong> (the booking site collects and remits it) or <strong>Host</strong> (you collect and remit it). Starter values are examples only; confirm with your tax offices.</p>
+        <h3 id="props-h">Properties</h3>
+        <p class="scroll-hint" aria-hidden="true">Swipe sideways to see every column &rarr;</p>
+          <div class="table-wrap" tabindex="0" role="region" aria-labelledby="props-h">
+          <table id="props-table">
+            <caption class="sr-only">Properties and their jurisdictions</caption>
+            <thead><tr><th scope="col">Property (listing name in CSV)</th><th scope="col">Jurisdiction</th><th scope="col" class="num">Stays</th></tr></thead>
+            <tbody id="props-body"></tbody>
+          </table>
+        </div>
+        <div class="btn-row" style="justify-content:flex-start; margin-top:10px">
+          <button type="button" class="btn btn-secondary btn-sm" id="btn-add-prop">Add property</button>
+        </div>
+
+        <h3 id="jur-h">Jurisdictions &amp; rates</h3>
+        <p class="scroll-hint" aria-hidden="true">Swipe sideways to see every column &rarr;</p>
+          <div class="table-wrap" tabindex="0" role="region" aria-labelledby="jur-h">
+          <table id="jur-table">
+            <caption class="sr-only">Jurisdictions with state, county and city rates and long-stay exemption</caption>
+            <thead><tr>
+              <th scope="col">Jurisdiction</th><th scope="col">State tier label</th><th scope="col" class="num">State %</th>
+              <th scope="col">County tier label</th><th scope="col" class="num">County %</th>
+              <th scope="col">City / local tier label</th><th scope="col" class="num">City %</th>
+              <th scope="col" class="num">Exempt if longer than (nights)</th><th scope="col"><span class="sr-only">Remove</span></th>
+            </tr></thead>
+            <tbody id="jur-body"></tbody>
+          </table>
+        </div>
+        <div class="btn-row" style="justify-content:flex-start; margin-top:10px">
+          <button type="button" class="btn btn-secondary btn-sm" id="btn-add-jur">Add jurisdiction</button>
+        </div>
+        <p class="hint">Long-stay exemption: stays with more nights than this number are treated as exempt (common examples: more than 30 nights, or more than 180 in some states). Leave blank for no exemption. The comparison uses the nights in your file.</p>
+
+        <h3 id="remit-h">Remittance rules by channel</h3>
+        <p class="scroll-hint" aria-hidden="true">Swipe sideways to see every column &rarr;</p>
+          <div class="table-wrap" tabindex="0" role="region" aria-labelledby="remit-h">
+          <table id="remit-table">
+            <caption class="sr-only">Who remits each tax tier, by jurisdiction and channel</caption>
+            <thead id="remit-head"></thead>
+            <tbody id="remit-body"></tbody>
+          </table>
+        </div>
+      </div>
+
+      <div class="card full" id="mapper-card" hidden>
+        <h2>Column mapping</h2>
+        <p class="sub">Columns are matched automatically from common header names. Fix any field that was matched to the wrong column. Each file keeps its own mapping.</p>
+        <div id="mapper-files"></div>
+      </div>
+    </section>
+
+    <section class="results" id="results" aria-label="Reconciliation results" aria-live="off">
+      <div class="empty-state" id="empty-state">
+        <p><strong>No bookings loaded yet.</strong> Choose CSV files above, or click <em>Try the sample portfolio</em> to see a 3-channel, 3-property, 2-jurisdiction example.</p>
+      </div>
+
+      <div id="results-body" hidden>
+        <div class="kpis" aria-label="Summary totals">
+          <div class="kpi host"><div class="k">Host owes (all tiers)</div><div class="v" id="kpi-host">$0.00</div><div class="d" id="kpi-host-d">Tax you collect and remit</div></div>
+          <div class="kpi plat"><div class="k">Platform-remitted</div><div class="v" id="kpi-plat">$0.00</div><div class="d">Expected from channels set to Platform</div></div>
+          <div class="kpi gross"><div class="k">Taxable gross</div><div class="v" id="kpi-gross">$0.00</div><div class="d" id="kpi-stays">0 stays</div></div>
+          <div class="kpi"><div class="k">Tax collected (in files)</div><div class="v" id="kpi-collected">$0.00</div><div class="d" id="kpi-collected-d">From occupancy tax columns</div></div>
+          <div class="kpi flag"><div class="k">Anomalies</div><div class="v" id="kpi-flags">0</div><div class="d" id="kpi-flags-d">0 high priority</div></div>
+        </div>
+        <div class="splitbar-wrap">
+          <div class="splitbar" id="splitbar" role="img" aria-label="Share of total tax that platforms remit versus host owes"><div class="p" id="split-p" style="width:0%"></div><div class="h" id="split-h" style="width:0%"></div></div>
+          <div class="legend"><span><i style="background:#3B82F6"></i>Platform-remitted <span id="legend-p" class="mono"></span></span><span><i style="background:#B7791F"></i>Host owes <span id="legend-h" class="mono"></span></span></div>
+        </div>
+
+        <div class="card" style="margin-top:20px">
+          <h2 id="jur-sum-h">Host-owed tax by jurisdiction &amp; tier</h2>
+          <p class="sub">What to prepare for each return: taxable gross, total tax due per tier, the part platforms already remit, and the part you owe.</p>
+          <p class="scroll-hint" aria-hidden="true">Swipe sideways to see every column &rarr;</p>
+          <div class="table-wrap" tabindex="0" role="region" aria-labelledby="jur-sum-h">
+            <table id="jur-sum-table">
+              <caption class="sr-only">Tax by jurisdiction and tier</caption>
+              <thead><tr>
+                <th scope="col">Jurisdiction</th><th scope="col">Tier</th><th scope="col" class="num">Rate</th><th scope="col" class="num">Taxable gross</th>
+                <th scope="col" class="num">Tax due</th><th scope="col" class="num">Platform-remitted</th><th scope="col" class="num">Host owes</th>
+              </tr></thead>
+              <tbody id="jur-sum-body"></tbody>
+              <tfoot id="jur-sum-foot"></tfoot>
+            </table>
+          </div>
+        </div>
+
+        <div class="card">
+          <h2 id="split-h2">Net tax split by property &times; channel &times; jurisdiction</h2>
+          <p class="sub">One row per property, channel, and jurisdiction. Refunds and negative adjustments reduce the totals.</p>
+          <p class="scroll-hint" aria-hidden="true">Swipe sideways to see every column &rarr;</p>
+          <div class="table-wrap" tabindex="0" role="region" aria-labelledby="split-h2">
+            <table id="split-table">
+              <caption class="sr-only">Tax split by property, channel and jurisdiction</caption>
+              <thead><tr>
+                <th scope="col">Property</th><th scope="col">Jurisdiction</th><th scope="col">Channel</th><th scope="col" class="num">Stays</th>
+                <th scope="col" class="num">Taxable gross</th><th scope="col" class="num">State tax</th><th scope="col" class="num">County tax</th><th scope="col" class="num">City tax</th>
+                <th scope="col" class="num">Total tax</th><th scope="col" class="num">Platform-remitted</th><th scope="col" class="num">Host owes</th><th scope="col" class="num">Tax collected</th>
+              </tr></thead>
+              <tbody id="split-body"></tbody>
+              <tfoot id="split-foot"></tfoot>
+            </table>
+          </div>
+        </div>
+
+        <div class="card">
+          <h2 id="flags-h">Anomaly flags</h2>
+          <p class="sub">Review these before filing. Flags are checks against your own settings, not determinations.</p>
+          <div class="filters" role="group" aria-label="Filter anomalies">
+            <button type="button" class="chip" data-filter="all" aria-pressed="true">All</button>
+            <button type="button" class="chip" data-filter="missing" aria-pressed="false">Missing tax</button>
+            <button type="button" class="chip" data-filter="mismatch" aria-pressed="false">Channel mismatch</button>
+            <button type="button" class="chip" data-filter="negative" aria-pressed="false">Negative / adjustments</button>
+            <button type="button" class="chip" data-filter="setup" aria-pressed="false">Setup &amp; data</button>
+            <label class="sr-only" for="search">Search anomalies</label>
+            <input class="search" type="search" id="search" placeholder="Search property, reservation, or text">
+          </div>
+          <p class="scroll-hint" aria-hidden="true">Swipe sideways to see every column &rarr;</p>
+          <div class="table-wrap" tabindex="0" role="region" aria-labelledby="flags-h">
+            <table id="flags-table">
+              <caption class="sr-only">Anomalies found in the loaded bookings</caption>
+              <thead><tr>
+                <th scope="col">Severity</th><th scope="col">Flag</th><th scope="col">Property</th><th scope="col">Channel</th><th scope="col">Reservation</th><th scope="col">Details</th>
+              </tr></thead>
+              <tbody id="flags-body"></tbody>
+            </table>
+          </div>
+          <p class="status" id="flags-empty" hidden>No anomalies match this filter.</p>
+        </div>
+
+        <div class="card">
+          <details class="advanced" style="border-top:0; padding-top:0; margin-top:0">
+            <summary>Reservation-level audit trail (<span id="ledger-count">0</span> rows)</summary>
+            <p class="scroll-hint" aria-hidden="true">Swipe sideways to see every column &rarr;</p>
+          <div class="table-wrap" tabindex="0" role="region" aria-label="Reservation-level audit trail, scrollable" style="margin-top:10px; max-height:520px; overflow:auto">
+              <table id="ledger-table">
+                <caption class="sr-only">Every booking row with taxable gross and tax split</caption>
+                <thead><tr>
+                  <th scope="col">File</th><th scope="col">Row</th><th scope="col">Reservation</th><th scope="col">Property</th><th scope="col">Channel</th><th scope="col">Type</th>
+                  <th scope="col">Check-in</th><th scope="col">Check-out</th><th scope="col" class="num">Nights</th><th scope="col" class="num">Taxable gross</th>
+                  <th scope="col" class="num">State</th><th scope="col" class="num">County</th><th scope="col" class="num">City</th><th scope="col" class="num">Platform</th><th scope="col" class="num">Host owes</th><th scope="col" class="num">Collected</th><th scope="col">Notes</th>
+                </tr></thead>
+                <tbody id="ledger-body"></tbody>
+              </table>
+            </div>
+          </details>
+        </div>
+
+        <div class="export-grid">
+          <div class="card">
+            <h2>Export filing-prep workpaper</h2>
+            <p class="sub">The summary CSV lists every jurisdiction tier and every property &times; channel row. The audit CSV has one row per booking. JSON includes settings, summary, and bookings.</p>
+            <div class="ack">
+              <label class="check"><input type="checkbox" id="ack"><span>I understand this export is for internal bookkeeping and reconciliation preparation only and is <strong>not tax or legal advice</strong>. I will verify rates, exemptions, platform remittance, and filings with the relevant tax authorities or a qualified professional.</span></label>
+            </div>
+            <div class="btn-row" style="justify-content:flex-start">
+              <button type="button" class="btn btn-primary" id="btn-export-csv" disabled>Download summary CSV</button>
+              <button type="button" class="btn btn-secondary" id="btn-export-audit" disabled>Download audit trail CSV</button>
+              <button type="button" class="btn btn-secondary" id="btn-export-json" disabled>Download JSON</button>
+              <button type="button" class="btn btn-ghost" id="btn-print">Print report</button>
+            </div>
+            <p class="hint" id="export-hint">Tick the acknowledgement to enable downloads.</p>
+            <ul class="notes">
+              <li>Tax per tier is rounded half-up to the cent on each booking row, then summed. Some jurisdictions round per return instead, so small differences are possible.</li>
+              <li>Exported text that starts with <code>=</code>, <code>+</code>, <code>-</code>, <code>@</code>, tab, or a line break is prefixed with an apostrophe so spreadsheets treat it as text. Negative amounts stay numeric.</li>
+              <li>For internal bookkeeping and reconciliation preparation only. Not tax or legal advice.</li>
+            </ul>
+          </div>
+          <div class="card">
+            <h2><label for="summary-text">Copyable filing-prep summary</label></h2>
+            <p class="sub">Plain text grouped by jurisdiction and tier, ready to paste into your notes or send to your bookkeeper.</p>
+            <textarea id="summary-text" readonly spellcheck="false"></textarea>
+            <div class="btn-row" style="justify-content:flex-start; margin-top:10px">
+              <button type="button" class="btn btn-primary" id="btn-copy-summary">Copy summary</button>
+            </div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <section class="how" aria-label="What the reconciler checks">
+      <div class="card"><div class="num-badge">01</div><h3>Merge every channel</h3><p>Load several CSVs at once. Each file's channel is detected from its headers or file name, or set by hand, and each file keeps its own column mapping.</p></div>
+      <div class="card"><div class="num-badge">02</div><h3>Split by who remits</h3><p>Every booking's state, county, and city tax is computed on your taxable gross and assigned to the platform or to you, based on the remittance rules you set per channel.</p></div>
+      <div class="card"><div class="num-badge">03</div><h3>Catch gaps</h3><p>Flags bookings where a platform was expected to collect tax but none is shown, where collected tax doesn't match the platform share, and refunds or negative payout adjustments.</p></div>
+      <div class="card"><div class="num-badge">04</div><h3>Handle long stays &amp; adjustments</h3><p>Stays longer than your exemption threshold are left out of the taxable gross, and payout rows are skipped so revenue isn't counted twice.</p></div>
+    </section>
+
+    <section class="pro-section" aria-labelledby="pro-heading">
+      <div>
+        <div class="pro-kicker">STR Occupancy Tax Reconciliation Pro Pack &mdash; Instant Download (v1.0)</div>
+        <h2 id="pro-heading">Reconcile every property, every month or quarter, with an offline workbook and batch script</h2>
+        <p>The free reconciler runs in your browser. The Pro Pack adds a spreadsheet workbook with live formulas, a mapping and filing-prep guide, a jurisdiction rate log, and a Python script that reconciles folders of monthly exports.</p>
+        <ul class="pro-list" id="pro-list">
+          <li><svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><polyline points="20 6 9 17 4 12"></polyline></svg><span><strong>Multi-property occupancy-tax split workbook (.xlsx + .csv):</strong> 600-row reservation log with live taxable-gross, exemption, and per-tier tax formulas, monthly and quarterly views, and a property &times; channel &times; jurisdiction split with platform-remitted vs. host-owed columns</span></li>
+          <li><svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><polyline points="20 6 9 17 4 12"></polyline></svg><span><strong>Airbnb, Vrbo &amp; Direct CSV column-mapping &amp; filing-prep guide (HTML + Markdown):</strong> which export to download, how each column maps, what to check before entering a return, and a filing-prep checklist</span></li>
+          <li><svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><polyline points="20 6 9 17 4 12"></polyline></svg><span><strong>Jurisdiction tax-rate log template (.xlsx + .csv):</strong> record state, county, and city rates, effective dates, who remits each tier, filing frequency, portal, and account number, with a rate-change history</span></li>
+          <li><svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><polyline points="20 6 9 17 4 12"></polyline></svg><span><strong>Python batch-reconciler CLI + Quick-Start Guide:</strong> reconcile a folder of channel CSVs with a JSON settings file in one command and write summary, audit-trail, and anomaly files (Python 3.8+, no extra packages); includes sample Airbnb, Vrbo, and direct CSVs</span></li>
+        </ul>
+      </div>
+      <div class="pro-cta-panel">
+        <div class="pro-price">$29 <span>one-time &bull; instant .zip download</span></div>
+        <a class="btn btn-primary" id="btn-pro-checkout" href="https://whop.com/checkout/ch_oM0krZORea4zYeB/" target="_blank" rel="noopener">Get the Pro Pack ($29)</a>
+        <div class="pro-email-fallback">
+          <span>Questions? maplineops@gmail.com</span>
+          <button type="button" class="icon-btn" id="btn-copy-email">Copy Email</button>
+        </div>
+      </div>
+    </section>
+
+    <footer class="site-footer">
+      <p><strong>Privacy:</strong> Your booking CSVs and reconciliation results stay 100% in your browser and are never uploaded; page views use cookieless Cloudflare Web Analytics and Google Fonts.</p>
+      <p><strong>Not affiliated:</strong> Mapline Ops is an independent tool and is not affiliated with, endorsed by, or sponsored by Airbnb, Inc., Vrbo or Expedia Group, Booking.com, Stripe, Lodgify, Hospitable, or Avalara. All trademarks belong to their owners.</p>
+      <p><strong>Not tax or legal advice:</strong> For internal bookkeeping and reconciliation preparation only. Not tax or legal advice. Short-term rental hosts remain solely responsible for verifying applicable state, county, and municipal lodging/occupancy tax rates, exemptions, platform collection agreements, and official tax filings. This tool does not file or pay any return.</p>
+    </footer>
+  </main>
+
+
+  <script>
+  (function () {
+    "use strict";
+
+    var DISCLAIMER = "For internal bookkeeping and reconciliation preparation only. Not tax or legal advice. Short-term rental hosts remain solely responsible for verifying applicable state, county, and municipal lodging/occupancy tax rates, exemptions, platform collection agreements, and official tax filings.";
+    var CHANNELS = ["Airbnb", "Vrbo", "Direct"];
+    var TIERS = [["state", "State"], ["county", "County"], ["city", "City / local"]];
+
+    /* ---------- Sample portfolio: 3 channels, 3 properties, 2 jurisdictions ---------- */
+    var SAMPLE_FILES = [
+      { name: "sample_airbnb_earnings_q4_2026.csv", channel: "Airbnb", text:
+"Date,Arriving by date,Type,Confirmation code,Booking date,Start date,End date,Nights,Guest,Listing,Details,Reference code,Currency,Amount,Paid out,Service fee,Fast pay fee,Cleaning fee,Gross earnings,Occupancy taxes,Earnings year\n" +
+"10/02/2026,10/02/2026,Reservation,HMAB12CD34,09/14/2026,10/02/2026,10/05/2026,3,Sample Guest A,Seawall Cottage,,," + "USD,646.80,,73.20,,120.00,720.00,,2026\n" +
+"10/02/2026,,Payout,,,, ,,,,,M-AAA111,,USD,,646.80,,,,,,2026\n" +
+"10/11/2026,10/11/2026,Reservation,HMEF56GH78,09/20/2026,10/11/2026,10/14/2026,3,Sample Guest B,Harbor Loft,,," .replace(" ,", " ") + "USD,548.90,,61.10,,95.00,610.00,,2026\n" +
+"11/01/2026,11/01/2026,Reservation,HMJK90LM12,10/02/2026,11/01/2026,11/05/2026,4,Sample Guest C,Pine Bay Cabin,,," + "USD,722.50,,82.50,,110.00,805.00,,2026\n" +
+"11/06/2026,11/06/2026,Reservation,HMNP34QR56,10/15/2026,11/06/2026,12/11/2026,35,Sample Guest D,Seawall Cottage,,," + "USD,3885.00,,315.00,,150.00,4200.00,,2026\n" +
+"11/20/2026,11/20/2026,Reservation,HMST78UV90,10/30/2026,11/20/2026,11/23/2026,3,Sample Guest E,Harbor Loft,,," .replace(" ,", " ") + "USD,481.25,,53.75,,85.00,535.00,,2026\n" +
+"11/24/2026,,Resolution Adjustment,HMST78UV90,,,,,,,,,USD,-60.00,,,,,,,,2026\n" +
+"12/04/2026,12/04/2026,Reservation,HMWX12YZ34,11/12/2026,12/04/2026,12/07/2026,3,Sample Guest F,Pine Bay Cabin,,," + "USD,612.00,,68.00,,95.00,680.00,,2026\n" +
+"12/18/2026,12/18/2026,Reservation,HMAB98CD76,12/01/2026,12/18/2026,12/21/2026,3,Sample Guest G,Seawall Cottage,,," + "USD,760.50,,84.50,,130.00,845.00,,2026\n"
+      },
+      { name: "sample_vrbo_payout_q4_2026.csv", channel: "Vrbo", text:
+"Reservation ID,Property name,Guest name,Check-in,Check-out,Nights,Booking source,Rent,Cleaning fee,Lodging tax collected,Total payout,Status\n" +
+"HA-7K2P9Q,Seawall Cottage,Sample Guest H,2026-10-07,2026-10-10,3,Vrbo,540.00,110.00,52.00,690.10,Paid\n" +
+"HA-3M8T1R,Pine Bay Cabin,Sample Guest I,10/16/2026,10/20/2026,4,Vrbo,\"$1,020.00\",120.00,125.40,1180.00,Paid\n" +
+"HA-5W4X6Y,Harbor Loft,Sample Guest J,2026-11-12,2026-11-15,3,Vrbo,495.00,95.00,0.00,556.40,Paid\n" +
+"HA-9C2D7E,Seawall Cottage,Sample Guest K,2026-12-10,2026-12-13,3,Vrbo,660.00,120.00,62.40,826.80,Paid\n" +
+"HA-1F6G3H,Pine Bay Cabin,Sample Guest L,2026-12-20,2026-12-27,7,Vrbo,\"1,540.00\",140.00,100.80,1764.00,Paid\n" +
+"HA-3M8T1R,Pine Bay Cabin,Sample Guest I,10/16/2026,10/20/2026,4,Vrbo,-180.00,0.00,-19.80,-199.80,Refund\n"
+      },
+      { name: "sample_direct_bookings_q4_2026.csv", channel: "Direct", text:
+"Booking ID;Listing;Channel;Arrival;Departure;Nights;Accommodation;Cleaning fee;Pet fee;Tax collected;Amount paid;Currency\n" +
+"DIR-1042;Harbor Loft;Direct website;2026-10-22;2026-10-25;3;585,00;90,00;0,00;101,25;776,25;USD\n" +
+"DIR-1043;Pine Bay Cabin;Stripe payment link;2026-11-09;2026-11-13;4;880,00;120,00;35,00;0,00;1035,00;USD\n" +
+"DIR-1044;Seawall Cottage;Direct website;2026-11-26;2026-11-29;3;1.250,00;120,00;0,00;205,50;1575,50;USD\n" +
+"DIR-1045;Harbor Loft;Direct website;2026-12-27;2027-01-02;6;1180,00;95,00;0,00;191,25;1466,25;USD\n" +
+"DIR-1046;=Seawall Annex (new);Direct website;2026-12-05;2026-12-08;3;450,00;80,00;0,00;79,50;609,50;USD\n"
+      }
+    ];
+
+    var DEFAULT_JURS = [
+      { id: "j1", name: "Gulf Coast County, TX (example)", labels: { state: "TX state HOT", county: "County HOT", city: "City HOT" }, rates: { state: 6, county: 2, city: 7 }, exemptOver: 30 },
+      { id: "j2", name: "Bay County, FL (example)", labels: { state: "FL state sales tax", county: "County tourist tax", city: "Local option" }, rates: { state: 6, county: 5, city: 0 }, exemptOver: 180 }
+    ];
+    var DEFAULT_PROPS = [
+      { name: "Seawall Cottage", jur: "j1" },
+      { name: "Harbor Loft", jur: "j1" },
+      { name: "Pine Bay Cabin", jur: "j2" }
+    ];
+    var DEFAULT_REMIT = {
+      j1: { Airbnb: { state: "platform", county: "host", city: "host" }, Vrbo: { state: "platform", county: "platform", city: "host" }, Direct: { state: "host", county: "host", city: "host" }, Other: { state: "host", county: "host", city: "host" } },
+      j2: { Airbnb: { state: "platform", county: "host", city: "host" }, Vrbo: { state: "platform", county: "host", city: "host" }, Direct: { state: "host", county: "host", city: "host" }, Other: { state: "host", county: "host", city: "host" } }
+    };
+
+    /* ---------- State ---------- */
+    var state = {
+      files: [], // {id, name, text, channel, headers, rows, headerIdx, delim, map, isSample}
+      jurs: clone(DEFAULT_JURS),
+      props: [],
+      remit: clone(DEFAULT_REMIT),
+      nextFileId: 1, nextJur: 3,
+      filter: "all",
+      result: null
+    };
+    function clone(o) { return JSON.parse(JSON.stringify(o)); }
+    var $ = function (id) { return document.getElementById(id); };
+
+    /* ---------- CSV parsing ---------- */
+    function detectDelimiter(text) {
+      var lines = text.split(/\r?\n/).filter(function (l) { return l.trim() !== ""; }).slice(0, 12);
+      var best = ",", bestScore = -1;
+      [",", ";", "\t", "|"].forEach(function (d) {
+        var counts = lines.map(function (l) { return splitLine(l, d).length; });
+        var multi = counts.filter(function (c) { return c > 1; });
+        if (!multi.length) return;
+        var mode = multi.sort(function (a, b) { return a - b; })[Math.floor(multi.length / 2)];
+        var consistent = multi.filter(function (c) { return c === mode; }).length;
+        var score = consistent * 100 + mode;
+        if (score > bestScore) { bestScore = score; best = d; }
+      });
+      return best;
+    }
+    function splitLine(line, d) {
+      var out = [], cur = "", q = false;
+      for (var i = 0; i < line.length; i++) {
+        var c = line[i];
+        if (q) { if (c === '"') { if (line[i + 1] === '"') { cur += '"'; i++; } else q = false; } else cur += c; }
+        else if (c === '"') q = true;
+        else if (c === d) { out.push(cur); cur = ""; }
+        else cur += c;
+      }
+      out.push(cur);
+      return out;
+    }
+    function parseCSV(text, d) {
+      if (text.charCodeAt(0) === 0xFEFF) text = text.slice(1);
+      var rows = [], row = [], cur = "", q = false;
+      for (var i = 0; i < text.length; i++) {
+        var c = text[i];
+        if (q) {
+          if (c === '"') { if (text[i + 1] === '"') { cur += '"'; i++; } else q = false; }
+          else cur += c;
+        } else if (c === '"') q = true;
+        else if (c === d) { row.push(cur); cur = ""; }
+        else if (c === "\n" || c === "\r") {
+          if (c === "\r" && text[i + 1] === "\n") i++;
+          row.push(cur); rows.push(row); row = []; cur = "";
+        } else cur += c;
+      }
+      if (cur !== "" || row.length) { row.push(cur); rows.push(row); }
+      return rows.filter(function (r) { return r.some(function (v) { return String(v).trim() !== ""; }); });
+    }
+    function findHeader(rows) {
+      var best = 0, bestN = 0;
+      for (var i = 0; i < Math.min(rows.length, 15); i++) {
+        var n = rows[i].filter(function (v) { return /[A-Za-z]/.test(v); }).length;
+        if (n > bestN && n >= 3) { bestN = n; best = i; }
+      }
+      return best;
+    }
+
+    /* ---------- Field mapping ---------- */
+    var FIELDS = [
+      { key: "type", label: "Row type", syn: ["type", "transaction type", "transaction", "row type", "status", "description type"] },
+      { key: "reservation", label: "Reservation / confirmation ID", syn: ["confirmation code", "reservation id", "booking id", "confirmation", "reservation", "booking number", "reservation number", "booking reference", "id"] },
+      { key: "property", label: "Property / listing", syn: ["listing", "property name", "property", "listing name", "listing title", "unit", "accommodation name", "rental"] },
+      { key: "channel", label: "Channel / source", syn: ["channel", "booking source", "source", "platform", "booking channel", "site"] },
+      { key: "checkin", label: "Check-in / start date", syn: ["start date", "check-in", "check in", "checkin", "arrival", "arrival date", "check-in date", "arriving by date"] },
+      { key: "checkout", label: "Check-out / end date", syn: ["end date", "check-out", "check out", "checkout", "departure", "departure date", "check-out date"] },
+      { key: "nights", label: "Nights", syn: ["nights", "# of nights", "number of nights", "night"] },
+      { key: "rent", label: "Rent / lodging revenue", syn: ["gross earnings", "rent", "accommodation", "accommodation fare", "nightly revenue", "room revenue", "rental revenue", "base price", "lodging", "nightly rate total", "accommodation revenue"], req: true },
+      { key: "cleaning", label: "Cleaning fee", syn: ["cleaning fee", "cleaning", "cleaning fees"] },
+      { key: "fees", label: "Other guest fees (pet, resort)", syn: ["pet fee", "other fees", "resort fee", "guest fees", "extra guest fee", "fees", "additional fees"] },
+      { key: "tax", label: "Occupancy / lodging tax collected", syn: ["occupancy taxes", "occupancy tax", "lodging tax collected", "tax collected", "lodging tax", "lodging taxes", "taxes", "tax", "transient tax", "hotel tax", "tot", "taxes collected", "vat/tax"] },
+      { key: "amount", label: "Amount (adjustments / refunds)", syn: ["amount", "net amount", "adjustment amount"] },
+      { key: "payout", label: "Payout / paid out", syn: ["paid out", "payout", "total payout", "amount paid", "net payout", "payout amount"] },
+      { key: "date", label: "Transaction date", syn: ["date", "transaction date", "payout date"] }
+    ];
+    function norm(s) { return String(s || "").toLowerCase().replace(/[_\.]+/g, " ").replace(/\s+/g, " ").trim(); }
+    function autoMap(headers) {
+      var map = {}, used = {};
+      var hs = headers.map(norm);
+      FIELDS.forEach(function (f) {
+        var found = -1;
+        for (var s = 0; s < f.syn.length && found < 0; s++) {
+          for (var i = 0; i < hs.length; i++) { if (!used[i] && hs[i] === f.syn[s]) { found = i; break; } }
+        }
+        if (found < 0) {
+          for (var s2 = 0; s2 < f.syn.length && found < 0; s2++) {
+            if (f.syn[s2].length < 4) continue;
+            for (var j = 0; j < hs.length; j++) { if (!used[j] && hs[j].indexOf(f.syn[s2]) >= 0) { found = j; break; } }
+          }
+        }
+        map[f.key] = found;
+        if (found >= 0) used[found] = true;
+      });
+      return map;
+    }
+    function detectChannel(name, headers, rows, map) {
+      var n = norm(name);
+      if (/airbnb/.test(n)) return "Airbnb";
+      if (/vrbo|homeaway/.test(n)) return "Vrbo";
+      if (/direct|stripe|lodgify|hospitable|website/.test(n)) return "Direct";
+      var h = headers.map(norm).join("|");
+      if (/confirmation code/.test(h) && /gross earnings/.test(h)) return "Airbnb";
+      if (/reservation id/.test(h) && /property name/.test(h)) return "Vrbo";
+      if (map.channel >= 0) {
+        var vals = rows.slice(0, 40).map(function (r) { return norm(r[map.channel]); }).join(" ");
+        if (/airbnb/.test(vals) && !/vrbo/.test(vals)) return "Airbnb";
+        if (/vrbo|homeaway/.test(vals) && !/airbnb/.test(vals)) return "Vrbo";
+      }
+      return "Direct";
+    }
+    function normChannel(v, fallback) {
+      var s = norm(v);
+      if (!s) return fallback;
+      if (/airbnb/.test(s)) return "Airbnb";
+      if (/vrbo|homeaway/.test(s)) return "Vrbo";
+      if (/booking\.?com/.test(s)) return "Other";
+      if (/direct|stripe|website|lodgify|hospitable|manual|owner/.test(s)) return "Direct";
+      return "Other";
+    }
+
+    /* ---------- Value parsing ---------- */
+    function parseMoney(v) {
+      if (v === null || v === undefined) return null;
+      var s = String(v).trim();
+      if (s === "" || s === "-" || s === "—") return null;
+      var neg = false;
+      if (/^\(.*\)$/.test(s)) { neg = true; s = s.slice(1, -1); }
+      if (/-\s*$/.test(s)) { neg = true; s = s.replace(/-\s*$/, ""); }
+      s = s.replace(/[^\d.,\-]/g, "");
+      if (/^-/.test(s)) { neg = true; s = s.replace(/-/g, ""); }
+      if (s === "") return null;
+      var lc = s.lastIndexOf(","), ld = s.lastIndexOf(".");
+      if (lc > -1 && ld > -1) {
+        if (lc > ld) s = s.replace(/\./g, "").replace(",", "."); else s = s.replace(/,/g, "");
+      } else if (lc > -1) {
+        var parts = s.split(",");
+        if (parts.length === 2 && parts[1].length !== 3) s = parts[0] + "." + parts[1];
+        else if (parts.length === 2 && parts[1].length === 3 && parts[0].length <= 3 && /^\d+$/.test(parts[0]) && parts[0] !== "0") {
+          // ambiguous "1,020": treat 3 digits after comma as thousands unless there are exactly 1-2? thousands is standard for 3 digits
+          s = parts.join("");
+        } else s = parts.join("");
+      }
+      var n = parseFloat(s);
+      if (!isFinite(n)) return null;
+      return neg ? -n : n;
+    }
+    function toCents(n) { if (n === null) return null; var s = n < 0 ? -1 : 1; return s * Math.round(Math.abs(n) * 100 + 1e-7); }
+    function roundHalfUp(x) { var s = x < 0 ? -1 : 1; return s * Math.floor(Math.abs(x) + 0.5 + 1e-7); }
+    function parseDate(v) {
+      var s = String(v || "").trim();
+      if (!s) return null;
+      var m = s.match(/^(\d{4})-(\d{1,2})-(\d{1,2})/);
+      if (m) return iso(+m[1], +m[2], +m[3]);
+      m = s.match(/^(\d{1,2})\/(\d{1,2})\/(\d{2,4})/);
+      if (m) { var y = +m[3]; if (y < 100) y += 2000; var a = +m[1], b = +m[2]; if (a > 12 && b <= 12) { var t = a; a = b; b = t; } return iso(y, a, b); }
+      m = s.match(/^(\d{1,2})\.(\d{1,2})\.(\d{4})/);
+      if (m) return iso(+m[3], +m[2], +m[1]);
+      m = s.match(/^([A-Za-z]{3,9})\.?\s+(\d{1,2}),?\s+(\d{4})/);
+      if (m) { var mo = monthIdx(m[1]); if (mo >= 0) return iso(+m[3], mo + 1, +m[2]); }
+      return null;
+    }
+    function monthIdx(s) { return ["jan", "feb", "mar", "apr", "may", "jun", "jul", "aug", "sep", "oct", "nov", "dec"].indexOf(s.slice(0, 3).toLowerCase()); }
+    function iso(y, m, d) { if (m < 1 || m > 12 || d < 1 || d > 31) return null; return y + "-" + String(m).padStart(2, "0") + "-" + String(d).padStart(2, "0"); }
+    function daysBetween(a, b) { if (!a || !b) return null; return Math.round((Date.parse(b + "T00:00:00Z") - Date.parse(a + "T00:00:00Z")) / 86400000); }
+    function fmtMoney(c) { if (c === null || c === undefined) return "—"; var neg = c < 0; var s = (Math.abs(c) / 100).toLocaleString("en-US", { minimumFractionDigits: 2, maximumFractionDigits: 2 }); return (neg ? "-$" : "$") + s; }
+    function plainMoney(c) { return (c / 100).toFixed(2); }
+
+    /* ---------- File loading ---------- */
+    function addFile(name, text, forcedChannel, isSample) {
+      var delim = detectDelimiter(text);
+      var rows = parseCSV(text, delim);
+      if (!rows.length) { toast(name + ": no rows found."); return false; }
+      var hi = findHeader(rows);
+      var headers = rows[hi].map(function (h) { return String(h).trim(); });
+      var data = rows.slice(hi + 1);
+      var map = autoMap(headers);
+      var channel = forcedChannel || detectChannel(name, headers, data, map);
+      state.files.push({ id: state.nextFileId++, name: name, headers: headers, rows: data, headerIdx: hi, delim: delim, map: map, channel: channel, isSample: !!isSample, preamble: hi });
+      return true;
+    }
+
+    function readFiles(fileList) {
+      var files = Array.prototype.slice.call(fileList || []);
+      if (!files.length) return;
+      var pending = files.length;
+      files.forEach(function (f) {
+        if (f.size > 25 * 1024 * 1024) { toast(f.name + " is larger than 25 MB."); if (--pending === 0) afterLoad(); return; }
+        if (/\.xlsx?$/i.test(f.name)) { toast(f.name + ": Excel files aren't read directly. Save as CSV first."); if (--pending === 0) afterLoad(); return; }
+        var r = new FileReader();
+        r.onload = function () {
+          if (state.files.length && state.files.every(function (x) { return x.isSample; })) state.files = [];
+          addFile(f.name, String(r.result || ""));
+          if (--pending === 0) afterLoad();
+        };
+        r.onerror = function () { toast("Could not read " + f.name); if (--pending === 0) afterLoad(); };
+        r.readAsText(f);
+      });
+    }
+    function afterLoad() { syncProperties(); renderAll(); }
+
+    function loadSample() {
+      state.files = [];
+      state.jurs = clone(DEFAULT_JURS); state.nextJur = 3;
+      state.remit = clone(DEFAULT_REMIT);
+      state.props = clone(DEFAULT_PROPS);
+      SAMPLE_FILES.forEach(function (s) { addFile(s.name, s.text, s.channel, true); });
+      $("period-start").value = ""; $("period-end").value = "";
+      syncProperties();
+      renderAll();
+      toast("Sample portfolio loaded: 3 files, 3 channels, 3 properties.");
+    }
+
+    function syncProperties() {
+      var seen = {};
+      state.props.forEach(function (p) { seen[norm(p.name)] = true; });
+      state.files.forEach(function (f) {
+        if (f.map.property < 0) return;
+        f.rows.forEach(function (r) {
+          var p = String(r[f.map.property] || "").trim();
+          if (!p) return;
+          if (!seen[norm(p)]) { seen[norm(p)] = true; state.props.push({ name: p, jur: state.jurs.length ? state.jurs[0].id : "" }); }
+        });
+      });
+      state.jurs.forEach(function (j) { ensureRemit(j.id); });
+    }
+    function ensureRemit(jid) {
+      if (!state.remit[jid]) state.remit[jid] = {};
+      ["Airbnb", "Vrbo", "Direct", "Other"].forEach(function (ch) {
+        if (!state.remit[jid][ch]) state.remit[jid][ch] = { state: "host", county: "host", city: "host" };
+      });
+    }
+
+    /* ---------- Engine ---------- */
+    function settings() {
+      return {
+        rentBasis: $("rent-basis").value,
+        cleaningTaxable: $("cleaning-taxable").checked,
+        feesTaxable: $("fees-taxable").checked,
+        periodMode: $("period-mode").value,
+        periodStart: $("period-start").value || null,
+        periodEnd: $("period-end").value || null
+      };
+    }
+    function jurById(id) { for (var i = 0; i < state.jurs.length; i++) if (state.jurs[i].id === id) return state.jurs[i]; return null; }
+    function propJur(name) {
+      var n = norm(name);
+      for (var i = 0; i < state.props.length; i++) if (norm(state.props[i].name) === n) return state.props[i].jur;
+      return null;
+    }
+
+    function reconcile() {
+      var st = settings();
+      var ledger = [], anomalies = [], skipped = [];
+      var fileNotes = [];
+      state.files.forEach(function (f) {
+        var m = f.map;
+        if (m.rent < 0 && m.amount < 0) {
+          anomalies.push(flag("high", "setup", "No revenue column", "", f.channel, "", "File \"" + f.name + "\" has no rent or amount column mapped. Open Column mapping and choose the revenue column."));
+          return;
+        }
+        var taxAllBlank = false;
+        if (m.tax >= 0 && f.rows.length) {
+          taxAllBlank = f.rows.every(function (rr) { var v = toCents(parseMoney(rr[m.tax])); return v === null || v === 0; });
+          if (taxAllBlank) anomalies.push(flag("medium", "missing", "Tax column blank in file", "", f.channel, "", "File \"" + f.name + "\" has an occupancy tax column, but every value is blank or zero. Airbnb earnings exports often leave occupancy taxes empty, so collected tax can't be verified row by row. Check the channel's tax report."));
+        }
+        f.taxAllBlank = taxAllBlank;
+        if (m.tax < 0) {
+          anomalies.push(flag("medium", "missing", "No tax column in file", "", f.channel, "", "File \"" + f.name + "\" has no occupancy/lodging tax column. Airbnb earnings exports often omit occupancy taxes, so tax collected can't be checked for these rows."));
+        }
+        f.rows.forEach(function (r, idx) {
+          var rowNo = f.headerIdx + idx + 2;
+          var get = function (k) { return m[k] >= 0 ? String(r[m[k]] === undefined ? "" : r[m[k]]).trim() : ""; };
+          var typeRaw = get("type");
+          var t = norm(typeRaw);
+          var status = norm(get("type"));
+          var amount = m.amount >= 0 ? toCents(parseMoney(get("amount"))) : null;
+          var rent = m.rent >= 0 ? toCents(parseMoney(get("rent"))) : null;
+          var payoutCol = m.payout >= 0 ? get("payout") : "";
+          var res = get("reservation");
+          var prop = get("property");
+          var channel = m.channel >= 0 ? normChannel(get("channel"), f.channel) : f.channel;
+          if (m.channel >= 0 && /booking\.?com/.test(norm(get("channel")))) channel = "Other";
+
+          // Skip payout transfer rows (money moved to bank, not revenue)
+          if (/^payout/.test(t) || (/payout/.test(t) && !/adjust/.test(t))) { skipped.push({ file: f.name, row: rowNo, why: "Payout transfer" }); return; }
+          if (!t && rent === null && amount === null && payoutCol && !res) { skipped.push({ file: f.name, row: rowNo, why: "Payout transfer" }); return; }
+
+          var isRefundType = /refund|cancel|adjust|resolution|chargeback|dispute|correction/.test(t) || /refund|cancel/.test(status);
+          var cleaning = m.cleaning >= 0 ? (toCents(parseMoney(get("cleaning"))) || 0) : 0;
+          var fees = m.fees >= 0 ? (toCents(parseMoney(get("fees"))) || 0) : 0;
+          var taxCollected = m.tax >= 0 ? toCents(parseMoney(get("tax"))) : null;
+          var checkin = parseDate(get("checkin")), checkout = parseDate(get("checkout"));
+          var nights = m.nights >= 0 ? parseInt(String(get("nights")).replace(/[^\d\-]/g, ""), 10) : NaN;
+          if (!isFinite(nights)) nights = daysBetween(checkin, checkout);
+          if (nights !== null && nights !== undefined && nights < 0) nights = null;
+
+          var base;
+          var kind = "Stay";
+          if (rent !== null && !(isRefundType && rent === 0)) {
+            base = rent;
+            var rentHdr = m.rent >= 0 ? norm(f.headers[m.rent]) : "";
+            var grossIncl = st.rentBasis === "auto" && /gross|total/.test(rentHdr);
+            if (m.cleaning >= 0 && st.rentBasis !== "incl" && !grossIncl) base += cleaning;
+            else if (st.rentBasis === "base" && m.cleaning >= 0 && st.rentBasis === "base") base += 0;
+            if (st.feesTaxable) base += fees;
+            if (!st.cleaningTaxable && m.cleaning >= 0 && (grossIncl || st.rentBasis !== "incl")) base -= cleaning;
+            if (isRefundType || base < 0) kind = base < 0 ? "Refund / adjustment" : "Adjustment";
+          } else if (amount !== null) {
+            base = amount; kind = amount < 0 ? "Refund / adjustment" : "Adjustment";
+          } else if (rent !== null) {
+            base = rent; kind = "Adjustment";
+          } else {
+            skipped.push({ file: f.name, row: rowNo, why: "No amounts" });
+            return;
+          }
+          if (kind === "Stay" && !res && !prop && base === 0) { skipped.push({ file: f.name, row: rowNo, why: "Empty" }); return; }
+
+          var periodDate = st.periodMode === "checkin" ? (checkin || checkout) : (checkout || checkin);
+          var inPeriod = true;
+          if (periodDate) {
+            if (st.periodStart && periodDate < st.periodStart) inPeriod = false;
+            if (st.periodEnd && periodDate > st.periodEnd) inPeriod = false;
+          }
+
+          if (!prop) prop = f.map.property < 0 && state.props.length === 1 ? state.props[0].name : (prop || "(no property)");
+          var jid = propJur(prop);
+          var jur = jid ? jurById(jid) : null;
+
+          var row = {
+            file: f.name, fileId: f.id, row: rowNo, reservation: res, property: prop, channel: channel, type: typeRaw || kind, kind: kind,
+            checkin: checkin, checkout: checkout, nights: nights, base: base, taxCollected: taxCollected, hasTaxCol: m.tax >= 0,
+            jurId: jur ? jur.id : null, jurName: jur ? jur.name : "(unassigned)", periodDate: periodDate, inPeriod: inPeriod,
+            exempt: false, taxes: { state: 0, county: 0, city: 0 }, platform: 0, host: 0, remit: null, notes: []
+          };
+          if (!inPeriod) { row.notes.push("Outside period"); ledger.push(row); return; }
+
+          if (!jur) {
+            anomalies.push(flag("high", "setup", "Property not assigned", prop, channel, res, "Row " + rowNo + " in \"" + f.name + "\": assign this property to a jurisdiction in step 3."));
+            row.notes.push("Unassigned property");
+            ledger.push(row); return;
+          }
+          if (jur.exemptOver !== null && jur.exemptOver !== "" && nights !== null && nights > +jur.exemptOver && kind === "Stay") {
+            row.exempt = true; row.notes.push("Long stay exempt (> " + jur.exemptOver + " nights)");
+          }
+          if (nights === null && kind === "Stay" && jur.exemptOver !== null && jur.exemptOver !== "") {
+            anomalies.push(flag("low", "setup", "Nights unknown", prop, channel, res, "Row " + rowNo + ": nights could not be read, so the long-stay exemption wasn't checked."));
+          }
+          var rem = (state.remit[jur.id] || {})[channel] || { state: "host", county: "host", city: "host" };
+          row.remit = rem;
+          if (!row.exempt) {
+            TIERS.forEach(function (tr) {
+              var rate = +jur.rates[tr[0]] || 0;
+              var tax = roundHalfUp(base * rate / 100);
+              row.taxes[tr[0]] = tax;
+              if (rem[tr[0]] === "platform") row.platform += tax; else row.host += tax;
+            });
+          }
+          row.total = row.taxes.state + row.taxes.county + row.taxes.city;
+
+          // Anomalies
+          var tol = 100; // $1.00
+          if (kind === "Stay" && !row.exempt && row.hasTaxCol) {
+            var c = taxCollected;
+            if (f.taxAllBlank) {
+            // covered by one file-level flag
+          } else if (row.platform > 0 && (c === null || c === 0)) {
+              anomalies.push(flag("high", "missing", "Missing tax collected", prop, channel, res, "Expected about " + fmtMoney(row.platform) + " collected and remitted by " + channel + " (tiers set to Platform), but the tax column is " + (c === null ? "blank" : "$0.00") + "."));
+            } else if (row.platform === 0 && row.host > 0 && (c === null || c === 0)) {
+              anomalies.push(flag("medium", "missing", "No tax collected from guest", prop, channel, res, "All tiers are Host-remitted and no tax was collected on this booking. You may owe " + fmtMoney(row.host) + " out of pocket."));
+            } else if (c !== null) {
+              var expPlat = row.platform, expAll = row.total;
+              if (Math.abs(c - expPlat) > tol) {
+                if (row.platform === 0 && Math.abs(c - expAll) <= tol) {
+                  // Host-remitted booking where the host collected the full tax from the guest: expected.
+                } else if (row.host > 0 && Math.abs(c - expAll) <= tol) {
+                  anomalies.push(flag("medium", "mismatch", "Channel mismatch: full tax collected", prop, channel, res, "Tax collected " + fmtMoney(c) + " matches all tiers (" + fmtMoney(expAll) + "), but rules say " + channel + " remits only " + fmtMoney(expPlat) + ". Either the channel remits more than set, or you hold the rest to remit."));
+                } else if (row.platform > 0 && Math.abs(c) > Math.abs(expPlat) + tol) {
+                  anomalies.push(flag("medium", "mismatch", "Channel mismatch: collected more than platform share", prop, channel, res, "Tax collected " + fmtMoney(c) + " vs. expected platform share " + fmtMoney(expPlat) + "."));
+                } else {
+                  anomalies.push(flag("medium", "mismatch", "Channel mismatch: collected differs", prop, channel, res, "Tax collected " + fmtMoney(c) + " vs. expected platform share " + fmtMoney(expPlat) + " (difference " + fmtMoney(c - expPlat) + ")."));
+                }
+              }
+            }
+          }
+          if (kind !== "Stay" || base < 0 || (taxCollected !== null && taxCollected < 0)) {
+            anomalies.push(flag(base < 0 ? "medium" : "low", "negative", base < 0 ? "Negative payout adjustment" : "Adjustment row", prop, channel, res, "Row " + rowNo + " (" + (typeRaw || kind) + "): taxable amount " + fmtMoney(base) + (base < 0 ? " reduces tax due for the period." : " adds to tax due; confirm it is taxable revenue.")));
+          }
+          var payout = m.payout >= 0 ? toCents(parseMoney(payoutCol)) : null;
+          if (payout !== null && payout < 0 && base >= 0) {
+            anomalies.push(flag("medium", "negative", "Negative payout", prop, channel, res, "Payout " + fmtMoney(payout) + " is negative on row " + rowNo + ". Check for a clawback or fee."));
+          }
+          if (kind === "Stay" && nights === null && !checkin && !checkout) row.notes.push("No dates");
+          ledger.push(row);
+        });
+      });
+      // Duplicate reservation IDs across files (same channel)
+      var byRes = {};
+      ledger.forEach(function (r) { if (r.reservation && r.kind === "Stay" && r.inPeriod) { var k = r.channel + "|" + norm(r.reservation); (byRes[k] = byRes[k] || []).push(r); } });
+      Object.keys(byRes).forEach(function (k) {
+        var arr = byRes[k];
+        var files = {}; arr.forEach(function (r) { files[r.fileId] = true; });
+        if (arr.length > 1 && Object.keys(files).length > 1) {
+          anomalies.push(flag("high", "setup", "Possible duplicate across files", arr[0].property, arr[0].channel, arr[0].reservation, "Reservation appears in " + Object.keys(files).length + " files. Remove the duplicate export so revenue isn't counted twice."));
+        }
+      });
+
+      // Adjustment rows without a listing inherit property, jurisdiction and dates from the matching reservation
+      var resIndex = {};
+      ledger.forEach(function (r) { if (r.reservation && r.kind === "Stay" && r.property && r.property !== "(no property)") { var k = r.channel + "|" + norm(r.reservation); if (!resIndex[k]) resIndex[k] = r; } });
+      ledger.forEach(function (r) {
+        if (r.kind === "Stay" || !r.reservation || (r.property && r.property !== "(no property)")) return;
+        var src = resIndex[r.channel + "|" + norm(r.reservation)];
+        if (!src) return;
+        r.property = src.property; r.jurId = src.jurId; r.jurName = src.jurName;
+        if (!r.checkin) r.checkin = src.checkin;
+        if (!r.checkout) r.checkout = src.checkout;
+        if (r.nights === null) r.nights = src.nights;
+        r.periodDate = r.periodDate || src.periodDate;
+        r.notes = r.notes.filter(function (n) { return n !== "Unassigned property"; });
+        r.notes.push("Property matched from reservation " + r.reservation);
+        r.inherited = true;
+        for (var ai = anomalies.length - 1; ai >= 0; ai--) {
+          var a = anomalies[ai];
+          if (a.name === "Property not assigned" && a.reservation === r.reservation && a.details.indexOf("Row " + r.row + " in") === 0) anomalies.splice(ai, 1);
+        }
+      });
+      // Recompute tax for inherited adjustment rows
+      ledger.forEach(function (r) {
+        if (!r.inherited || !r.inPeriod || !r.jurId) return;
+        var jur = jurById(r.jurId);
+        var rem = (state.remit[jur.id] || {})[r.channel] || { state: "host", county: "host", city: "host" };
+        r.remit = rem; r.platform = 0; r.host = 0;
+        TIERS.forEach(function (tr) {
+          var tax = roundHalfUp(r.base * (+jur.rates[tr[0]] || 0) / 100);
+          r.taxes[tr[0]] = tax;
+          if (rem[tr[0]] === "platform") r.platform += tax; else r.host += tax;
+        });
+        r.total = r.taxes.state + r.taxes.county + r.taxes.city;
+        r.exempt = false;
+        if (r.base < 0 || (r.taxCollected !== null && r.taxCollected < 0)) {
+          anomalies.push(flag("medium", "negative", "Negative payout adjustment", r.property, r.channel, r.reservation, "Row " + r.row + " (" + (r.type || r.kind) + "): taxable amount " + fmtMoney(r.base) + " reduces tax due for the period."));
+        } else {
+          anomalies.push(flag("low", "negative", "Adjustment row", r.property, r.channel, r.reservation, "Row " + r.row + " (" + (r.type || r.kind) + "): taxable amount " + fmtMoney(r.base) + " adds to tax due; confirm it is taxable revenue."));
+        }
+      });
+
+      // Aggregations
+      var inc = ledger.filter(function (r) { return r.inPeriod && r.jurId; });
+      var split = {}, jsum = {};
+      inc.forEach(function (r) {
+        var k = r.property + "\u0001" + r.channel + "\u0001" + r.jurId;
+        var s = split[k] || (split[k] = { property: r.property, channel: r.channel, jurId: r.jurId, jurName: r.jurName, stays: 0, base: 0, state: 0, county: 0, city: 0, total: 0, platform: 0, host: 0, collected: 0 });
+        if (r.kind === "Stay") s.stays++;
+        s.base += r.exempt ? 0 : r.base; s.state += r.taxes.state; s.county += r.taxes.county; s.city += r.taxes.city;
+        s.total += r.total; s.platform += r.platform; s.host += r.host; s.collected += r.taxCollected || 0;
+        TIERS.forEach(function (tr) {
+          var jk = r.jurId + "\u0001" + tr[0];
+          var j = jsum[jk] || (jsum[jk] = { jurId: r.jurId, jurName: r.jurName, tier: tr[0], tierLabel: tr[1], rate: +jurById(r.jurId).rates[tr[0]] || 0, base: 0, tax: 0, platform: 0, host: 0 });
+          j.base += r.exempt ? 0 : r.base;
+          j.tax += r.taxes[tr[0]];
+          if (r.remit && r.remit[tr[0]] === "platform") j.platform += r.taxes[tr[0]]; else j.host += r.taxes[tr[0]];
+        });
+      });
+      var totals = { base: 0, platform: 0, host: 0, total: 0, collected: 0, stays: 0, exempt: 0, rows: inc.length };
+      inc.forEach(function (r) { totals.base += r.exempt ? 0 : r.base; totals.platform += r.platform; totals.host += r.host; totals.total += r.total; totals.collected += r.taxCollected || 0; if (r.kind === "Stay") totals.stays++; if (r.exempt) totals.exempt++; });
+      var order = { high: 0, medium: 1, low: 2 };
+      anomalies.sort(function (a, b) { return order[a.severity] - order[b.severity]; });
+      return { ledger: ledger, anomalies: anomalies, skipped: skipped, split: split, jsum: jsum, totals: totals, settings: st };
+    }
+    function flag(sev, cat, name, prop, ch, res, details) { return { severity: sev, cat: cat, name: name, property: prop, channel: ch, reservation: res, details: details }; }
+
+    /* ---------- Rendering helpers ---------- */
+    function el(tag, attrs, text) {
+      var e = document.createElement(tag);
+      if (attrs) Object.keys(attrs).forEach(function (k) { if (k === "class") e.className = attrs[k]; else e.setAttribute(k, attrs[k]); });
+      if (text !== undefined && text !== null) e.textContent = String(text);
+      return e;
+    }
+    function clear(n) { while (n.firstChild) n.removeChild(n.firstChild); }
+    function moneyCell(c, tag) { var td = el(tag || "td", { class: "num" + (c < 0 ? " neg" : "") }, fmtMoney(c)); return td; }
+    var toastTimer;
+    function toast(msg) { var t = $("toast"); t.textContent = msg; t.classList.add("show"); clearTimeout(toastTimer); toastTimer = setTimeout(function () { t.classList.remove("show"); }, 3200); }
+
+    function renderFiles() {
+      var ul = $("file-list"); clear(ul);
+      state.files.forEach(function (f) {
+        var li = el("li", { class: "file-item" });
+        var left = el("div");
+        left.appendChild(el("div", { class: "file-name" }, f.name));
+        var mapped = FIELDS.filter(function (fd) { return f.map[fd.key] >= 0; }).length;
+        left.appendChild(el("div", { class: "file-sub" }, f.rows.length + " rows · delimiter " + (f.delim === "\t" ? "tab" : f.delim === ";" ? "semicolon" : f.delim === "|" ? "pipe" : "comma") + (f.preamble ? " · skipped " + f.preamble + " preamble line(s)" : "") + " · " + mapped + " fields mapped"));
+        li.appendChild(left);
+        var sel = el("select", { "aria-label": "Channel for " + f.name });
+        ["Airbnb", "Vrbo", "Direct", "Other"].forEach(function (c) { var o = el("option", { value: c }, c === "Other" ? "Other (e.g., Booking.com)" : c); if (c === f.channel) o.selected = true; sel.appendChild(o); });
+        sel.addEventListener("change", function () { f.channel = sel.value; renderResults(); });
+        li.appendChild(sel);
+        var rm = el("button", { type: "button", class: "btn btn-ghost btn-sm", "aria-label": "Remove " + f.name }, "Remove");
+        rm.addEventListener("click", function () { state.files = state.files.filter(function (x) { return x.id !== f.id; }); renderAll(); });
+        li.appendChild(rm);
+        ul.appendChild(li);
+      });
+      $("clear-row").hidden = !state.files.length;
+      $("file-meta").textContent = state.files.length ? state.files.length + " file(s) loaded · " + state.files.reduce(function (a, f) { return a + f.rows.length; }, 0) + " rows." : "No files loaded yet.";
+    }
+
+    function renderProps() {
+      var tb = $("props-body"); clear(tb);
+      var counts = {};
+      state.files.forEach(function (f) { if (f.map.property < 0) return; f.rows.forEach(function (r) { var p = norm(r[f.map.property]); if (p) counts[p] = (counts[p] || 0) + 1; }); });
+      if (!state.props.length) { var tr0 = el("tr"); var td0 = el("td", { colspan: "3", class: "status" }, "Properties appear here after you load files, or add one by hand."); tr0.appendChild(td0); tb.appendChild(tr0); }
+      state.props.forEach(function (p, i) {
+        var tr = el("tr");
+        var td1 = el("td");
+        var inp = el("input", { type: "text", class: "tbl-input", "aria-label": "Property name " + (i + 1) });
+        inp.value = p.name;
+        inp.addEventListener("change", function () { p.name = inp.value.trim(); renderResults(); });
+        td1.appendChild(inp); tr.appendChild(td1);
+        var td2 = el("td");
+        var sel = el("select", { class: "tbl-select", "aria-label": "Jurisdiction for " + p.name });
+        state.jurs.forEach(function (j) { var o = el("option", { value: j.id }, j.name); if (j.id === p.jur) o.selected = true; sel.appendChild(o); });
+        var ou = el("option", { value: "" }, "— Unassigned —"); if (!jurById(p.jur)) ou.selected = true; sel.appendChild(ou);
+        sel.addEventListener("change", function () { p.jur = sel.value; renderResults(); });
+        td2.appendChild(sel); tr.appendChild(td2);
+        tr.appendChild(el("td", { class: "num" }, counts[norm(p.name)] || 0));
+        tb.appendChild(tr);
+      });
+    }
+
+    function renderJurs() {
+      var tb = $("jur-body"); clear(tb);
+      state.jurs.forEach(function (j, i) {
+        var tr = el("tr");
+        function textCell(val, label, onchange, cls) {
+          var td = el("td"); var inp = el("input", { type: "text", class: cls || "tbl-input", "aria-label": label + " for jurisdiction " + (i + 1) }); inp.value = val;
+          inp.addEventListener("change", function () { onchange(inp.value); }); td.appendChild(inp); return td;
+        }
+        function numCell(val, label, onchange, step) {
+          var td = el("td", { class: "num" }); var inp = el("input", { type: "number", class: "tbl-num", min: "0", step: step || "0.001", "aria-label": label + " for jurisdiction " + (i + 1) });
+          inp.value = val === null || val === undefined ? "" : val;
+          inp.addEventListener("change", function () { var nv = onchange(inp.value); if (nv !== undefined) inp.value = nv === null ? "" : nv; }); td.appendChild(inp); return td;
+        }
+        tr.appendChild(textCell(j.name, "Jurisdiction name", function (v) { j.name = v.trim() || "Jurisdiction " + (i + 1); renderFiles(); renderProps(); renderRemit(); renderMapper(); renderResults(); }));
+        TIERS.forEach(function (tr2) {
+          tr.appendChild(textCell(j.labels[tr2[0]], tr2[1] + " tier label", function (v) { j.labels[tr2[0]] = v; renderRemit(); renderResults(); }));
+          tr.appendChild(numCell(j.rates[tr2[0]], tr2[1] + " rate percent", function (v) { var n = parseFloat(v); j.rates[tr2[0]] = isFinite(n) && n >= 0 ? Math.min(n, 100) : 0; renderResults(); return j.rates[tr2[0]]; }));
+        });
+        tr.appendChild(numCell(j.exemptOver, "Long-stay exemption nights", function (v) { var n = parseInt(v, 10); j.exemptOver = isFinite(n) && n > 0 ? n : null; renderResults(); }, "1"));
+        var td = el("td");
+        var rm = el("button", { type: "button", class: "btn btn-ghost btn-sm", "aria-label": "Remove jurisdiction " + j.name }, "Remove");
+        rm.addEventListener("click", function () {
+          state.jurs = state.jurs.filter(function (x) { return x.id !== j.id; });
+          state.props.forEach(function (p) { if (p.jur === j.id) p.jur = ""; });
+          delete state.remit[j.id];
+          renderAll();
+        });
+        td.appendChild(rm); tr.appendChild(td);
+        tb.appendChild(tr);
+      });
+    }
+
+    function renderRemit() {
+      var head = $("remit-head"); clear(head);
+      var hr = el("tr");
+      hr.appendChild(el("th", { scope: "col" }, "Jurisdiction · tier"));
+      ["Airbnb", "Vrbo", "Direct", "Other"].forEach(function (c) { hr.appendChild(el("th", { scope: "col" }, c === "Other" ? "Other channels" : c)); });
+      head.appendChild(hr);
+      var tb = $("remit-body"); clear(tb);
+      state.jurs.forEach(function (j) {
+        ensureRemit(j.id);
+        TIERS.forEach(function (tr) {
+          var row = el("tr");
+          var th = el("th", { scope: "row" }, j.name + " · " + (j.labels[tr[0]] || tr[1]) + " (" + (+j.rates[tr[0]] || 0) + "%)");
+          th.style.fontWeight = "600";
+          row.appendChild(th);
+          ["Airbnb", "Vrbo", "Direct", "Other"].forEach(function (c) {
+            var td = el("td");
+            var sel = el("select", { "aria-label": c + " remittance for " + (j.labels[tr[0]] || tr[1]) + " in " + j.name });
+            [["platform", "Platform remits"], ["host", "Host remits"]].forEach(function (o) { var op = el("option", { value: o[0] }, o[1]); if (state.remit[j.id][c][tr[0]] === o[0]) op.selected = true; sel.appendChild(op); });
+            sel.addEventListener("change", function () { state.remit[j.id][c][tr[0]] = sel.value; renderResults(); });
+            td.appendChild(sel); row.appendChild(td);
+          });
+          tb.appendChild(row);
+        });
+      });
+    }
+
+    function renderMapper() {
+      var card = $("mapper-card");
+      card.hidden = !state.files.length;
+      var box = $("mapper-files"); clear(box);
+      state.files.forEach(function (f) {
+        var d = el("details", { class: "advanced" });
+        var s = el("summary", null, f.name + " — " + f.headers.length + " columns");
+        d.appendChild(s);
+        var grid = el("div", { class: "mapper", style: "margin-top:10px" });
+        FIELDS.forEach(function (fd) {
+          var fld = el("div", { class: "field" });
+          var id = "map-" + f.id + "-" + fd.key;
+          var lab = el("label", { for: id }, fd.label + (fd.req ? " *" : ""));
+          if (fd.req) lab.appendChild(el("span", { class: "sr-only" }, " (required)"));
+          fld.appendChild(lab);
+          var sel = el("select", { id: id });
+          sel.appendChild(el("option", { value: "-1" }, "— Not in file —"));
+          f.headers.forEach(function (h, i) { var o = el("option", { value: String(i) }, h || "(column " + (i + 1) + ")"); if (f.map[fd.key] === i) o.selected = true; sel.appendChild(o); });
+          var sample = el("div", { class: "sample" });
+          function upd() { var i = f.map[fd.key]; var v = i >= 0 && f.rows[0] ? f.rows[0][i] : ""; sample.textContent = i >= 0 ? "e.g. " + (v === "" ? "(blank)" : v) : "not mapped"; }
+          upd();
+          sel.addEventListener("change", function () { f.map[fd.key] = parseInt(sel.value, 10); upd(); syncProperties(); renderFiles(); renderProps(); renderResults(); });
+          fld.appendChild(sel); fld.appendChild(sample);
+          grid.appendChild(fld);
+        });
+        d.appendChild(grid);
+        box.appendChild(d);
+      });
+    }
+
+    function renderResults() {
+      var has = state.files.length > 0;
+      $("empty-state").hidden = has;
+      $("results-body").hidden = !has;
+      if (!has) { state.result = null; return; }
+      var R = reconcile(); state.result = R;
+      var T = R.totals;
+      $("kpi-host").textContent = fmtMoney(T.host);
+      $("kpi-plat").textContent = fmtMoney(T.platform);
+      $("kpi-gross").textContent = fmtMoney(T.base);
+      $("kpi-stays").textContent = T.stays + " stays" + (T.exempt ? " · " + T.exempt + " long-stay exempt" : "") + (R.skipped.length ? " · " + R.skipped.length + " payout/empty rows skipped" : "");
+      $("kpi-collected").textContent = fmtMoney(T.collected);
+      var hi = R.anomalies.filter(function (a) { return a.severity === "high"; }).length;
+      $("kpi-flags").textContent = R.anomalies.length;
+      $("kpi-flags-d").textContent = hi + " high priority";
+      var tot = Math.abs(T.platform) + Math.abs(T.host);
+      var pp = tot ? Math.abs(T.platform) / tot * 100 : 0;
+      $("split-p").style.width = pp + "%"; $("split-h").style.width = (tot ? 100 - pp : 0) + "%";
+      $("legend-p").textContent = fmtMoney(T.platform); $("legend-h").textContent = fmtMoney(T.host);
+      $("splitbar").setAttribute("aria-label", "Platform-remitted " + fmtMoney(T.platform) + ", host owes " + fmtMoney(T.host));
+      var pn = $("period-note");
+      pn.textContent = (R.settings.periodStart || R.settings.periodEnd) ? "Only stays whose " + (R.settings.periodMode === "checkin" ? "check-in" : "check-out") + " falls in the period are counted." : "";
+
+      // jurisdiction summary
+      var tb = $("jur-sum-body"); clear(tb);
+      var js = Object.keys(R.jsum).map(function (k) { return R.jsum[k]; });
+      js.sort(function (a, b) { return a.jurName.localeCompare(b.jurName) || TIERS.findIndex(function (t) { return t[0] === a.tier; }) - TIERS.findIndex(function (t) { return t[0] === b.tier; }); });
+      js.forEach(function (j) {
+        var jur = jurById(j.jurId);
+        var tr = el("tr");
+        tr.appendChild(el("td", null, j.jurName));
+        tr.appendChild(el("td", null, (jur && jur.labels[j.tier]) || j.tierLabel));
+        tr.appendChild(el("td", { class: "num" }, j.rate + "%"));
+        tr.appendChild(moneyCell(j.base)); tr.appendChild(moneyCell(j.tax)); tr.appendChild(moneyCell(j.platform)); tr.appendChild(moneyCell(j.host));
+        tb.appendChild(tr);
+      });
+      var tf = $("jur-sum-foot"); clear(tf);
+      var fr = el("tr"); fr.appendChild(el("th", { scope: "row", colspan: "4" }, "Total"));
+      fr.appendChild(moneyCell(js.reduce(function (a, j) { return a + j.tax; }, 0)));
+      fr.appendChild(moneyCell(T.platform)); fr.appendChild(moneyCell(T.host));
+      tf.appendChild(fr);
+
+      // split table
+      var sb = $("split-body"); clear(sb);
+      var sp = Object.keys(R.split).map(function (k) { return R.split[k]; });
+      sp.sort(function (a, b) { return a.property.localeCompare(b.property) || a.channel.localeCompare(b.channel); });
+      sp.forEach(function (s) {
+        var tr = el("tr");
+        tr.appendChild(el("td", null, s.property)); tr.appendChild(el("td", null, s.jurName));
+        var td = el("td"); td.appendChild(el("span", { class: "ch" }, s.channel)); tr.appendChild(td);
+        tr.appendChild(el("td", { class: "num" }, s.stays));
+        [s.base, s.state, s.county, s.city, s.total, s.platform, s.host, s.collected].forEach(function (v) { tr.appendChild(moneyCell(v)); });
+        sb.appendChild(tr);
+      });
+      if (!sp.length) { var tr0 = el("tr"); tr0.appendChild(el("td", { colspan: "12", class: "status" }, "No bookings fall inside the selected period or have an assigned jurisdiction.")); sb.appendChild(tr0); }
+      var sf = $("split-foot"); clear(sf);
+      var s2 = el("tr"); s2.appendChild(el("th", { scope: "row", colspan: "3" }, "Total"));
+      s2.appendChild(el("td", { class: "num" }, T.stays));
+      var sum = function (k) { return sp.reduce(function (a, s) { return a + s[k]; }, 0); };
+      ["base", "state", "county", "city", "total", "platform", "host", "collected"].forEach(function (k) { s2.appendChild(moneyCell(sum(k))); });
+      sf.appendChild(s2);
+
+      renderFlags();
+
+      // ledger
+      var lb = $("ledger-body"); clear(lb);
+      $("ledger-count").textContent = R.ledger.length;
+      R.ledger.forEach(function (r) {
+        var tr = el("tr");
+        [r.file, r.row, r.reservation || "—", r.property, r.channel, r.type, r.checkin || "—", r.checkout || "—", r.nights === null ? "—" : r.nights].forEach(function (v) { tr.appendChild(el("td", null, v)); });
+        [r.exempt ? 0 : r.base, r.taxes.state, r.taxes.county, r.taxes.city, r.platform, r.host, r.taxCollected].forEach(function (v) { tr.appendChild(moneyCell(v)); });
+        tr.appendChild(el("td", null, r.notes.join("; ")));
+        lb.appendChild(tr);
+      });
+      $("summary-text").value = summaryText(R);
+    }
+
+    function renderFlags() {
+      var R = state.result; if (!R) return;
+      var tb = $("flags-body"); clear(tb);
+      var q = norm($("search").value);
+      var list = R.anomalies.filter(function (a) {
+        if (state.filter !== "all" && a.cat !== state.filter) return false;
+        if (q && norm([a.name, a.property, a.channel, a.reservation, a.details].join(" ")).indexOf(q) < 0) return false;
+        return true;
+      });
+      list.forEach(function (a) {
+        var tr = el("tr");
+        var td = el("td"); td.appendChild(el("span", { class: "tag " + (a.severity === "high" ? "tag-high" : a.severity === "medium" ? "tag-med" : "tag-info") }, a.severity === "high" ? "High" : a.severity === "medium" ? "Medium" : "Low")); tr.appendChild(td);
+        tr.appendChild(el("td", null, a.name));
+        tr.appendChild(el("td", null, a.property || "—"));
+        tr.appendChild(el("td", null, a.channel || "—"));
+        tr.appendChild(el("td", { class: "mono" }, a.reservation || "—"));
+        tr.appendChild(el("td", null, a.details));
+        tb.appendChild(tr);
+      });
+      $("flags-empty").hidden = list.length > 0;
+      $("flags-empty").textContent = R.anomalies.length ? "No anomalies match this filter." : "No anomalies found with the current settings.";
+      $("flags-table").hidden = list.length === 0;
+    }
+
+    function updateScrollHintsSoon() { setTimeout(updateScrollHints, 30); }
+    function updateScrollHints() {
+      Array.prototype.forEach.call(document.querySelectorAll(".table-wrap"), function (w) {
+        var h = w.previousElementSibling;
+        if (h && h.classList.contains("scroll-hint")) h.classList.toggle("show", w.scrollWidth > w.clientWidth + 2 && w.clientWidth > 0);
+      });
+    }
+    window.addEventListener("resize", updateScrollHints);
+    function renderAll() { updateScrollHintsSoon(); renderFiles(); renderProps(); renderJurs(); renderRemit(); renderMapper(); renderResults(); }
+
+    /* ---------- Exports ---------- */
+    function csvSafe(v) {
+      var s = v === null || v === undefined ? "" : String(v);
+      if ((/^[\s]*[=+\-@]/.test(s) || /^[\t\r]/.test(s)) && !/^-?\d+(\.\d+)?$/.test(s)) s = "'" + s;
+      if (/[",\r\n]/.test(s)) s = '"' + s.replace(/"/g, '""') + '"';
+      return s;
+    }
+    function toCSV(rows) { return "\uFEFF" + rows.map(function (r) { return r.map(csvSafe).join(","); }).join("\r\n") + "\r\n"; }
+    function download(name, content, type) {
+      var blob = new Blob([content], { type: type });
+      var a = document.createElement("a");
+      a.href = URL.createObjectURL(blob); a.download = name; a.setAttribute("aria-hidden", "true"); a.tabIndex = -1; a.style.display = "none";
+      document.body.appendChild(a); a.click();
+      setTimeout(function () { URL.revokeObjectURL(a.href); if (a.parentNode) a.parentNode.removeChild(a); }, 500);
+    }
+    function stamp() { var d = new Date(); return d.getFullYear() + String(d.getMonth() + 1).padStart(2, "0") + String(d.getDate()).padStart(2, "0"); }
+    function periodLabel(R) { var s = R.settings; return (s.periodStart || "start") + " to " + (s.periodEnd || "end") + " (by " + (s.periodMode === "checkin" ? "check-in" : "check-out") + ")"; }
+
+    function summaryRows(R) {
+      var rows = [];
+      rows.push(["STR Occupancy Tax Split Reconciler — filing-prep summary"]);
+      rows.push(["Disclaimer", DISCLAIMER]);
+      rows.push(["Period", R.settings.periodStart || R.settings.periodEnd ? periodLabel(R) : "All loaded rows (by " + (R.settings.periodMode === "checkin" ? "check-in" : "check-out") + ")"]);
+      rows.push([]);
+      rows.push(["Section", "Jurisdiction", "Tier", "Rate %", "Taxable gross", "Tax due", "Platform-remitted", "Host owes"]);
+      Object.keys(R.jsum).map(function (k) { return R.jsum[k]; }).sort(function (a, b) { return a.jurName.localeCompare(b.jurName); }).forEach(function (j) {
+        var jur = jurById(j.jurId);
+        rows.push(["Jurisdiction tier", j.jurName, (jur && jur.labels[j.tier]) || j.tierLabel, j.rate.toFixed(3).replace(/\.?0+$/, ""), plainMoney(j.base), plainMoney(j.tax), plainMoney(j.platform), plainMoney(j.host)]);
+      });
+      rows.push([]);
+      rows.push(["Section", "Property", "Jurisdiction", "Channel", "Stays", "Taxable gross", "State tax", "County tax", "City tax", "Total tax", "Platform-remitted", "Host owes", "Tax collected in files"]);
+      Object.keys(R.split).map(function (k) { return R.split[k]; }).sort(function (a, b) { return a.property.localeCompare(b.property) || a.channel.localeCompare(b.channel); }).forEach(function (s) {
+        rows.push(["Property x channel", s.property, s.jurName, s.channel, s.stays, plainMoney(s.base), plainMoney(s.state), plainMoney(s.county), plainMoney(s.city), plainMoney(s.total), plainMoney(s.platform), plainMoney(s.host), plainMoney(s.collected)]);
+      });
+      var T = R.totals;
+      rows.push(["Total", "", "", "", T.stays, plainMoney(T.base), "", "", "", plainMoney(T.total), plainMoney(T.platform), plainMoney(T.host), plainMoney(T.collected)]);
+      rows.push([]);
+      rows.push(["Anomalies", "Severity", "Flag", "Property", "Channel", "Reservation", "Details"]);
+      R.anomalies.forEach(function (a) { rows.push(["Anomaly", a.severity, a.name, a.property, a.channel, a.reservation, a.details]); });
+      rows.push([]);
+      rows.push(["Disclaimer", DISCLAIMER]);
+      return rows;
+    }
+    function auditRows(R) {
+      var rows = [["Disclaimer: " + DISCLAIMER], ["File", "Row", "Reservation", "Property", "Jurisdiction", "Channel", "Type", "Check-in", "Check-out", "Nights", "Period date", "In period", "Long-stay exempt", "Taxable gross", "State tax", "County tax", "City tax", "Platform-remitted", "Host owes", "Tax collected", "Notes"]];
+      R.ledger.forEach(function (r) {
+        rows.push([r.file, r.row, r.reservation, r.property, r.jurName, r.channel, r.type, r.checkin || "", r.checkout || "", r.nights === null ? "" : r.nights, r.periodDate || "", r.inPeriod ? "yes" : "no", r.exempt ? "yes" : "no", plainMoney(r.base), plainMoney(r.taxes.state), plainMoney(r.taxes.county), plainMoney(r.taxes.city), plainMoney(r.platform), plainMoney(r.host), r.taxCollected === null ? "" : plainMoney(r.taxCollected), r.notes.join("; ")]);
+      });
+      return rows;
+    }
+    function summaryText(R) {
+      var L = ["STR OCCUPANCY TAX — FILING-PREP SUMMARY", DISCLAIMER, ""];
+      var T = R.totals;
+      L.push("Stays: " + T.stays + " | Taxable gross: " + fmtMoney(T.base) + " | Total tax: " + fmtMoney(T.total));
+      L.push("Platform-remitted: " + fmtMoney(T.platform) + " | HOST OWES: " + fmtMoney(T.host));
+      L.push("");
+      var cur = null;
+      Object.keys(R.jsum).map(function (k) { return R.jsum[k]; }).sort(function (a, b) { return a.jurName.localeCompare(b.jurName); }).forEach(function (j) {
+        if (cur !== j.jurName) { cur = j.jurName; L.push(cur); }
+        var jur = jurById(j.jurId);
+        L.push("  " + ((jur && jur.labels[j.tier]) || j.tierLabel) + " " + j.rate + "%: due " + fmtMoney(j.tax) + ", platform " + fmtMoney(j.platform) + ", host owes " + fmtMoney(j.host));
+      });
+      L.push("");
+      L.push("Anomalies: " + R.anomalies.length);
+      R.anomalies.slice(0, 25).forEach(function (a) { L.push("  [" + a.severity + "] " + a.name + " — " + (a.property || "") + " " + (a.channel || "") + " " + (a.reservation || "") + ": " + a.details); });
+      return L.join("\n");
+    }
+    function guardAck() { if (!$("ack").checked) { toast("Tick the acknowledgement first."); return false; } if (!state.result) { toast("Load bookings first."); return false; } return true; }
+
+    /* ---------- Events ---------- */
+    var dz = $("dropzone");
+    $("file-input").addEventListener("change", function (e) { readFiles(e.target.files); e.target.value = ""; });
+    ["dragenter", "dragover"].forEach(function (ev) { dz.addEventListener(ev, function (e) { e.preventDefault(); dz.classList.add("drag"); }); });
+    ["dragleave", "drop"].forEach(function (ev) { dz.addEventListener(ev, function (e) { e.preventDefault(); dz.classList.remove("drag"); }); });
+    dz.addEventListener("drop", function (e) { if (e.dataTransfer && e.dataTransfer.files) readFiles(e.dataTransfer.files); });
+    window.addEventListener("dragover", function (e) { e.preventDefault(); });
+    window.addEventListener("drop", function (e) { e.preventDefault(); });
+    $("btn-sample").addEventListener("click", loadSample);
+    $("btn-download-sample").addEventListener("click", function () {
+      SAMPLE_FILES.forEach(function (s, i) { setTimeout(function () { download(s.name, "\uFEFF" + s.text, "text/csv;charset=utf-8"); }, i * 350); });
+      toast("Downloading 3 sample CSVs (Airbnb, Vrbo, Direct).");
+    });
+    $("btn-clear").addEventListener("click", function () { state.files = []; renderAll(); toast("All files removed."); });
+    $("btn-add-prop").addEventListener("click", function () { state.props.push({ name: "New property", jur: state.jurs.length ? state.jurs[0].id : "" }); renderProps(); renderResults(); });
+    $("btn-add-jur").addEventListener("click", function () {
+      var id = "j" + state.nextJur++;
+      state.jurs.push({ id: id, name: "New jurisdiction", labels: { state: "State", county: "County", city: "City / local" }, rates: { state: 0, county: 0, city: 0 }, exemptOver: null });
+      ensureRemit(id); renderAll();
+    });
+    ["rent-basis", "period-mode", "period-start", "period-end", "cleaning-taxable", "fees-taxable"].forEach(function (id) { $(id).addEventListener("change", renderResults); });
+    Array.prototype.forEach.call(document.querySelectorAll(".chip"), function (c) {
+      c.addEventListener("click", function () {
+        state.filter = c.getAttribute("data-filter");
+        Array.prototype.forEach.call(document.querySelectorAll(".chip"), function (x) { x.setAttribute("aria-pressed", x === c ? "true" : "false"); });
+        renderFlags();
+      });
+    });
+    $("search").addEventListener("input", renderFlags);
+    $("ack").addEventListener("change", function () {
+      var on = $("ack").checked;
+      ["btn-export-csv", "btn-export-audit", "btn-export-json"].forEach(function (id) { $(id).disabled = !on; });
+      $("export-hint").textContent = on ? "Downloads enabled." : "Tick the acknowledgement to enable downloads.";
+    });
+    $("btn-export-csv").addEventListener("click", function () { if (guardAck()) { download("str-occupancy-tax-summary-" + stamp() + ".csv", toCSV(summaryRows(state.result)), "text/csv;charset=utf-8"); toast("Summary CSV downloaded."); } });
+    $("btn-export-audit").addEventListener("click", function () { if (guardAck()) { download("str-occupancy-tax-audit-trail-" + stamp() + ".csv", toCSV(auditRows(state.result)), "text/csv;charset=utf-8"); toast("Audit trail CSV downloaded."); } });
+    $("btn-export-json").addEventListener("click", function () {
+      if (!guardAck()) return;
+      var R = state.result;
+      var out = {
+        tool: "Mapline Ops STR Occupancy Tax Split Reconciler", disclaimer: DISCLAIMER, generated: new Date().toISOString(),
+        settings: R.settings, jurisdictions: state.jurs, properties: state.props, remittance_rules: state.remit,
+        totals_cents: R.totals,
+        jurisdiction_tiers: Object.keys(R.jsum).map(function (k) { return R.jsum[k]; }),
+        split: Object.keys(R.split).map(function (k) { return R.split[k]; }),
+        anomalies: R.anomalies,
+        bookings: R.ledger
+      };
+      download("str-occupancy-tax-reconciliation-" + stamp() + ".json", JSON.stringify(out, null, 2), "application/json");
+      toast("JSON downloaded.");
+    });
+    $("btn-print").addEventListener("click", function () { window.print(); });
+    $("btn-copy-summary").addEventListener("click", function () {
+      var ta = $("summary-text");
+      function fallback() { ta.focus(); ta.select(); try { document.execCommand("copy"); toast("Summary copied."); } catch (e) { toast("Select the text and copy it manually."); } }
+      if (navigator.clipboard && navigator.clipboard.writeText) navigator.clipboard.writeText(ta.value).then(function () { toast("Summary copied."); }, fallback); else fallback();
+    });
+    $("btn-copy-email").addEventListener("click", function () {
+      if (navigator.clipboard && navigator.clipboard.writeText) navigator.clipboard.writeText("maplineops@gmail.com").then(function () { toast("Email copied."); }, function () { toast("Email: maplineops@gmail.com"); });
+      else toast("Email: maplineops@gmail.com");
+    });
+
+    renderAll();
+    updateScrollHints();
+    window.__strReconciler = { state: state, reconcile: reconcile, parseMoney: parseMoney, parseCSV: parseCSV, loadSample: loadSample, addFile: addFile, summaryRows: summaryRows, auditRows: auditRows, SAMPLE_FILES: SAMPLE_FILES };
+  })();
+  </script>
+  <div class="toast" id="toast" role="status" aria-live="polite"></div>
+</body>
+</html>
